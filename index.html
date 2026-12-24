@@ -180,6 +180,7 @@ padding:12px 16px;border-radius:10px;font-size:1.4em;letter-spacing:6px;text-ali
 outline:none;width:220px}
 #lockScreen input:focus{border-color:var(--accent)}
 </style>
+<link rel="stylesheet" href="desktop.css">
 </head>
 <body>
 <div id="app">
@@ -387,5 +388,6 @@ outline:none;width:220px}
 <input type="file" id="filePicker" multiple style="display:none">
 
 <script type="module" src="./app.js"></script>
+<script>addEventListener('keydown',e=>{if(e.altKey&&e.code==='KeyN'){e.preventDefault();document.getElementById('newChatBtn').click()}})</script>
 </body>
 </html>
