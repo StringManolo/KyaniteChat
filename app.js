@@ -1,3 +1,4 @@
+import { createSession } from './modules/session.js';
 import { createSas } from './modules/sas.js';
 import { t, setLang, getLang, LANG_NAMES } from './i18n.js';
 import { joinRoom, selfId } from './modules/trystero-torrent.js';
@@ -289,7 +290,8 @@ class Room {
     const cfg = {
       appId: APP_ID,
       password: this.password || undefined,
-      turnConfig: TURN_SERVERS
+      turnConfig: TURN_SERVERS,
+      rtcConfig: { iceTransportPolicy: 'relay' }
     };
 
     const strategy = this.strategy || state.settings.strategy;
@@ -315,14 +317,15 @@ class Room {
 
     const [sendMsg, getMsg] = this.trysteroRoom.makeAction('msg');
     const [sendCtrl, getCtrl] = this.trysteroRoom.makeAction('ctrl');
-    this.sendRaw = sendMsg;
+    this.sendRaw = p => Promise.all([...this.peers].filter(([,v]) => v.kem).map(([id,v]) => v.kem.seal(p, box => sendMsg(box, id))));
     this.sendCtrl = sendCtrl;
 
     getMsg(async (payload, peerId) => {
       if (!this.rateLimiter.check(peerId)){
         Logger.warn('msg', `Rate limit para ${peerId.slice(0,6)}`); return;
       }
-      await this.handleIncoming(payload, peerId);
+      try { await this.handleIncoming(await this.peers.get(peerId).kem.open(payload), peerId); }
+      catch(e){ Logger.warn('msg', `Session decrypt failed: ${e.message}`); }
     });
     getCtrl(async (payload, peerId) => {
       if (!this.rateLimiter.check(peerId)) return;
@@ -333,6 +336,8 @@ class Room {
       Logger.ok('conn', `Peer conectado: ${peerId.slice(0,8)}`);
       this.peers.set(peerId, { nickname: null, sas: null, verified: false });
       const peer = this.peers.get(peerId);
+      peer.kem = createSession();
+      sendCtrl({ t:'hello', h: peer.kem.hello }, peerId);
       peer.hs = createSas();
       peer.hs.then(h => sendCtrl({ t:'commit', c: h.commit }, peerId)).catch(e => Logger.warn('sas', e.message));
       try { sendCtrl({ t:'nick', nickname: this.nickname }, peerId); } catch(e){ Logger.warn('conn','sendCtrl nick fallo', e.message); }
@@ -394,7 +399,12 @@ class Room {
 
   async handleControl(payload, peerId){
     const peer = this.peers.get(peerId) || {};
-    if (payload.t === 'commit' && peer.hs){
+    if (payload.t === 'hello' && peer.kem){
+      const c = peer.kem.onHello(payload.h);
+      if (c) this.sendCtrl({ t:'ct', c }, peerId);
+    } else if (payload.t === 'ct' && peer.kem){
+      await peer.kem.onCt(payload.c);
+    } else if (payload.t === 'commit' && peer.hs){
       const r = (await peer.hs).onCommit(payload.c);
       if (r) this.sendCtrl({ t:'reveal', r }, peerId);
     } else if (payload.t === 'reveal' && peer.hs){

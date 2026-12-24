@@ -329,7 +329,7 @@ outline:none;width:220px}
     </div>
     <div class="dlg-body">
       <div class="field"><label data-i18n="room_name"></label><input name="room" required maxlength="64"></div>
-      <div class="field"><label data-i18n="password"></label><input name="password" type="password" maxlength="128"></div>
+      <div class="field"><label data-i18n="password"></label><input name="password" type="password" maxlength="128"><button type="button" onclick="const i=this.previousElementSibling;i.value=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));i.type='text';i.select()">Generate strong password</button></div>
       <div class="field"><label data-i18n="your_nickname"></label><input name="nickname" maxlength="32"></div>
     </div>
     <div class="dlg-foot">
