@@ -189,6 +189,7 @@ outline:none;width:220px}
     <div id="tabs"></div>
     <button class="icon-btn" id="newChatBtn" aria-label="New">＋</button>
   </header>
+  <div id="title"></div>
   <div id="chatArea">
     <div id="empty">
       <div style="font-size:2.6em">🔒</div>
@@ -389,5 +390,9 @@ outline:none;width:220px}
 
 <script type="module" src="./app.js"></script>
 <script>addEventListener('keydown',e=>{if(e.altKey&&e.code==='KeyN'){e.preventDefault();document.getElementById('newChatBtn').click()}})</script>
+<script>
+const bar=document.getElementById('tabs'),title=document.getElementById('title');
+new MutationObserver(()=>{const t=bar.querySelector('.tab.active');const c=t&&t.cloneNode(true);c&&c.querySelectorAll('.close,.badge,.dot').forEach(e=>e.remove());title.textContent=c?c.textContent.trim():'Kyanite Chat'}).observe(bar,{childList:true,subtree:true,attributes:true});
+</script>
 </body>
 </html>

@@ -167,7 +167,7 @@ const state = {
   settings: {
     nickname:'', notifications:false, sound:true, persistLogs:false,
     strategy:'auto', savePasswords:true, saveFiles:true,
-    theme:'dark', fontSize:'normal', lang:'es',
+    theme:'dark', fontSize:'normal', lang:'en',
     pinEnabled:false, pinHash:null,
     fileWarnShown:false
   },
@@ -1210,7 +1210,7 @@ async function restoreRooms(){
   await restoreSavedRooms();
   const nick = 'user-' + selfId.slice(0, 4);
   for (const [name, password] of DEFAULT_ROOMS){
-    if (!state.rooms.has(name.toLowerCase())) await createChat(name, password, nick);
+    if (!state.rooms.has(name.toLowerCase())) await createChat({ name, password, nickname: nick });
   }
 }
 
