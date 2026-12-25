@@ -1,8 +1,8 @@
-const CACHE = 'kyanite-chat-v4';
+const CACHE = 'kyanite-chat-v5';
 const ASSETS = [
   './', './index.html', './app.js', './i18n.js',
   './manifest.json', './icon.svg',
-  './modules/crypto.worker.js', './modules/sas.js', './modules/session.js', './desktop.css',
+  './modules/crypto.worker.js', './modules/sas.js', './modules/session.js', './desktop.css', './wallpaper.jpg',
   './modules/trystero-torrent.js',
   './modules/trystero-nostr.js',
   './modules/trystero-mqtt.js'

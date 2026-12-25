@@ -167,7 +167,7 @@ const state = {
   settings: {
     nickname:'', notifications:false, sound:true, persistLogs:false,
     strategy:'auto', savePasswords:true, saveFiles:true,
-    theme:'dark', fontSize:'normal', lang:'en',
+    theme:'system', fontSize:'normal', lang:'en',
     pinEnabled:false, pinHash:null,
     fileWarnShown:false
   },
@@ -729,6 +729,7 @@ const UI = {
       btn.innerHTML = `<span class="dot ${r.status==='connected'?'on':''}"></span>
         <span style="overflow:hidden;text-overflow:ellipsis">${escapeHtml(r.name)}</span>
         ${badge}<span class="close" data-close="${r.id}">✕</span>`;
+      btn.dataset.initial = (r.name || '?').charAt(0).toUpperCase();
       btn.onclick = e => {
         if (e.target.dataset.close){ UI.closeRoom(r.id); return; }
         UI.setActive(r.id);
@@ -787,6 +788,7 @@ const UI = {
       const nick = m.nickname || (m.peerId||'').slice(0,6);
       whoHtml = `<span class="peer-name" data-peer="${escapeHtml(m.peerId||'')}">${escapeHtml(nick)}</span>`;
     }
+    d.dataset.initial = (m.nickname || m.peerId || '?').charAt(0).toUpperCase();
     const meta = `<span class="meta">${lock}<span>${whoHtml}</span><span>·</span><span>${time}</span>${status}</span>`;
 
     if (m.type === 'text'){
@@ -1033,12 +1035,20 @@ function confirmDialog(title, msg){
 }
 
 /* ============ THEME / FONT / LANG ============ */
+const THEMES = ['dark','light','classic','mist','ink'];
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(){
-  const theme = state.settings.theme;
-  const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.classList.toggle('theme-dark', dark);
-  document.documentElement.classList.toggle('theme-light', !dark);
+  let theme = state.settings.theme;
+  if (!THEMES.includes(theme)) theme = systemDark.matches ? 'dark' : 'light';
+  const dark = theme === 'dark' || theme === 'ink';
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.classList.toggle('theme-dark', dark);
+  root.classList.toggle('theme-light', !dark);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = getComputedStyle(root).getPropertyValue('--panel').trim();
 }
+systemDark.addEventListener('change', applyTheme);
 function applyFontSize(){
   const s = state.settings.fontSize;
   document.documentElement.classList.remove('font-small','font-normal','font-large');
