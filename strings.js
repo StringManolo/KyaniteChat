@@ -1,6 +1,14 @@
 // Longer texts, keyed by the English sentence. Missing entries stay in English.
 import { getLang } from './i18n.js';
 const EXTRA = { es: {
+ "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "Tor obligatorio · solo relay TURN · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (no poscuántico)",
+ "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "Solo relay TURN · mismo cifrado de mensajes que Max Security · contraseñas guardadas sin cifrar en este dispositivo",
+ "No Tor check · direct WebRTC or TURN · same message encryption as Max Security · passwords stored unencrypted": "Sin comprobación de Tor · WebRTC directo o TURN · mismo cifrado de mensajes que Max Security · contraseñas guardadas sin cifrar",
+ "Tap the number of peers in the status bar to see who is in the room.": "Pulsa el número de peers en la barra de estado para ver quién está en la sala.",
+ "Panel → Diag → Test relays shows which relay servers answer from this device. Each tested server sees your IP address.": "Panel → Diag → Probar relays muestra qué servidores relay responden desde este dispositivo. Cada servidor probado ve tu IP.",
+ "Files can be up to 50 MB. If saving files to history is off, download them before reloading.": "Los archivos pueden pesar hasta 50 MB. Si no se guardan en el historial, descárgalos antes de recargar.",
+ "Identity you trust": "Identidad en la que confías",
+ "Signed, not yet trusted by you": "Firmado, todavía sin tu confianza",
  "Create a room with “Generate password and invitation” and send the link over a private channel. Anyone with the link can join.": "Crea una sala con «Generar contraseña e invitación» y envía el enlace por un canal privado. Cualquiera con el enlace puede entrar.",
  "Compare the verification code by voice or in person before sharing anything sensitive.": "Comparad el código de verificación de viva voz o en persona antes de compartir nada sensible.",
  "The Kyanite and Support rooms are public. They connect only when you tap Join and choose a level. Never post secrets there.": "Las salas Kyanite y Support son públicas. Solo conectan al pulsar Entrar y elegir un nivel. No publiques secretos en ellas.",
@@ -81,6 +89,14 @@ const EXTRA = { es: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Conecta directo cuando puede. La gente de tus salas puede ver tu IP."
 },
 de: {
+ "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "Tor erforderlich · nur TURN-Relay · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (nicht post-quantensicher)",
+ "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "Nur TURN-Relay · gleiche Nachrichtenverschlüsselung wie Max Security · Passwörter unverschlüsselt auf diesem Gerät",
+ "No Tor check · direct WebRTC or TURN · same message encryption as Max Security · passwords stored unencrypted": "Keine Tor-Prüfung · direktes WebRTC oder TURN · gleiche Nachrichtenverschlüsselung wie Max Security · Passwörter unverschlüsselt",
+ "Tap the number of peers in the status bar to see who is in the room.": "Tippe in der Statusleiste auf die Anzahl der Peers, um zu sehen, wer im Raum ist.",
+ "Panel → Diag → Test relays shows which relay servers answer from this device. Each tested server sees your IP address.": "Panel → Diag → Relays testen zeigt, welche Relay-Server von diesem Gerät aus antworten. Jeder getestete Server sieht deine IP.",
+ "Files can be up to 50 MB. If saving files to history is off, download them before reloading.": "Dateien können bis zu 50 MB groß sein. Ohne Speichern im Verlauf lade sie vor dem Neuladen herunter.",
+ "Identity you trust": "Identität, der du vertraust",
+ "Signed, not yet trusted by you": "Signiert, noch nicht von dir bestätigt",
  "Create a room with “Generate password and invitation” and send the link over a private channel. Anyone with the link can join.": "Erstelle einen Raum mit „Passwort und Einladung erzeugen“ und sende den Link über einen privaten Kanal. Wer den Link hat, kann beitreten.",
  "Compare the verification code by voice or in person before sharing anything sensitive.": "Vergleicht den Prüfcode mündlich oder persönlich, bevor ihr Vertrauliches teilt.",
  "The Kyanite and Support rooms are public. They connect only when you tap Join and choose a level. Never post secrets there.": "Die Räume Kyanite und Support sind öffentlich. Sie verbinden erst, wenn du auf Beitreten tippst und eine Stufe wählst. Poste dort keine Geheimnisse.",
@@ -161,6 +177,14 @@ de: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Verbindet nach Möglichkeit direkt. Personen in deinen Räumen können deine IP sehen."
 },
 zh: {
+ "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "必须使用 Tor · 仅 TURN 中继 · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor：X25519 ntor、AES（非后量子）",
+ "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "仅 TURN 中继 · 消息加密与 Max Security 相同 · 密码未加密保存在本设备",
+ "No Tor check · direct WebRTC or TURN · same message encryption as Max Security · passwords stored unencrypted": "不检查 Tor · 直连 WebRTC 或 TURN · 消息加密与 Max Security 相同 · 密码未加密保存",
+ "Tap the number of peers in the status bar to see who is in the room.": "点击状态栏中的成员数量可查看房间里有谁。",
+ "Panel → Diag → Test relays shows which relay servers answer from this device. Each tested server sees your IP address.": "面板 → 诊断 → 测试中继 会显示本设备能连到哪些中继服务器。每个被测试的服务器都能看到你的 IP。",
+ "Files can be up to 50 MB. If saving files to history is off, download them before reloading.": "文件最大 50 MB。如果未开启历史保存，请在刷新前下载。",
+ "Identity you trust": "你信任的身份",
+ "Signed, not yet trusted by you": "已签名，但你尚未信任",
  "Create a room with “Generate password and invitation” and send the link over a private channel. Anyone with the link can join.": "用“生成密码和邀请”创建房间，并通过私密渠道发送链接。任何持有链接的人都能加入。",
  "Compare the verification code by voice or in person before sharing anything sensitive.": "分享敏感内容前，先当面或用语音核对验证码。",
  "The Kyanite and Support rooms are public. They connect only when you tap Join and choose a level. Never post secrets there.": "Kyanite 和 Support 是公共房间。只有点击“加入”并选择级别后才会连接。不要在那里发布秘密。",
@@ -241,6 +265,14 @@ zh: {
  "Connects directly when possible. People in your rooms can see your IP address.": "尽可能直接连接。房间内的人能看到你的 IP 地址。"
 },
 ru: {
+ "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "Обязателен Tor · только реле TURN · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 МиБ · Tor: X25519 ntor, AES (не постквантовый)",
+ "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "Только реле TURN · то же шифрование сообщений, что в Max Security · пароли хранятся на устройстве без шифрования",
+ "No Tor check · direct WebRTC or TURN · same message encryption as Max Security · passwords stored unencrypted": "Без проверки Tor · прямой WebRTC или TURN · то же шифрование сообщений, что в Max Security · пароли без шифрования",
+ "Tap the number of peers in the status bar to see who is in the room.": "Нажмите на число участников в строке состояния, чтобы увидеть, кто в комнате.",
+ "Panel → Diag → Test relays shows which relay servers answer from this device. Each tested server sees your IP address.": "Панель → Диаг → Проверить реле показывает, какие реле отвечают с этого устройства. Каждый проверяемый сервер видит ваш IP.",
+ "Files can be up to 50 MB. If saving files to history is off, download them before reloading.": "Файлы — до 50 МБ. Если сохранение в историю выключено, скачайте их до перезагрузки.",
+ "Identity you trust": "Личность, которой вы доверяете",
+ "Signed, not yet trusted by you": "Подписано, но вы ещё не доверяете",
  "Create a room with “Generate password and invitation” and send the link over a private channel. Anyone with the link can join.": "Создайте комнату кнопкой «Создать пароль и приглашение» и отправьте ссылку по закрытому каналу. Войти может любой, у кого есть ссылка.",
  "Compare the verification code by voice or in person before sharing anything sensitive.": "Сравните проверочный код голосом или лично, прежде чем делиться важным.",
  "The Kyanite and Support rooms are public. They connect only when you tap Join and choose a level. Never post secrets there.": "Комнаты Kyanite и Support публичные. Они подключаются только после нажатия «Войти» и выбора уровня. Не публикуйте там секреты.",

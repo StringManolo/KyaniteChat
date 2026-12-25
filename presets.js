@@ -71,11 +71,13 @@ const section = (title, items) => {
 };
 dlg.append(el('h3', 'Guide'));
 section('Start safely', [
+  'Tap the number of peers in the status bar to see who is in the room.',
   'Create a room with “Generate password and invitation” and send the link over a private channel. Anyone with the link can join.',
   'Compare the verification code by voice or in person before sharing anything sensitive.',
   'The Kyanite and Support rooms are public. They connect only when you tap Join and choose a level. Never post secrets there.'
 ]);
 section('Tor and your IP address', [
+  'Panel → Diag → Test relays shows which relay servers answer from this device. Each tested server sees your IP address.',
   'Max Security only connects if an onion address is reachable. The other levels work without Tor.',
   'The web page cannot start Tor or choose a proxy. The Kyanite Desktop launcher does it; elsewhere, set up Tor in your system or browser. Tor Browser blocks the WebRTC this chat needs.',
   'Without Tor, the signaling and relay servers can see your IP address. With or without it, they can see timing and traffic size.',
@@ -99,6 +101,7 @@ section('Admins', [
   'Admin keys live on this device. If you delete its data you stop being admin.'
 ]);
 section('What is stored on this device', [
+  'Files can be up to 50 MB. If saving files to history is off, download them before reloading.',
   'A master password (12+ characters) encrypts saved rooms, contacts and messages. There is no recovery.',
   'It also encrypts your signing identity.',
   'It does not cover your trusted identities and their nicknames, your settings, or saved logs. Saved logs leave out the connection entries that contain IP addresses.',

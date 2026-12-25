@@ -30,12 +30,13 @@
 ## Acabado
 - [x] Nombre «Kyanite Chat» en título, manifiesto y cabeceras
 - [x] Actualizar los README (es, en, de, zh, ru)
-- [ ] Traducir guía y botones nuevos (es, en, de, zh, ru). Hechos los botones y menús; la guía, el diálogo de niveles, la contraseña maestra y los `alert` están en los cinco idiomas (`strings.js`); faltan los detalles técnicos de cada nivel, algunas opciones del menú y la revisión por hablantes nativos
+- [x] Traducir guía y botones nuevos (es, en, de, zh, ru; textos largos en `strings.js`)
+- [ ] Revisión de las traducciones de, zh, ru por hablantes nativos
 - [x] Crear y añadir icono propio a la app (logo del mantenedor en PNG; también en la Kyanite Store)
 - [x] Icono propio en el lanzador `kyanite-chat.desktop` (KyaniteDesktop; falta comprobarlo en el dispositivo)
-- [ ] Añadir / actualizar las guías dentro de la app
-- [ ] Actualizar toda la documentación, nombre de la app, etc.
-- [ ] Soporte completo de idiomas en la app (quedan textos fijos en inglés y español)
+- [x] Añadir / actualizar las guías dentro de la app (miembros, probar relays, límite de archivos)
+- [x] Actualizar la documentación y el nombre de la app (READMEs, TODO.md). Los identificadores `p2p-chat-*` se conservan: cambiarlos rompe salas y datos guardados
+- [x] Soporte de idiomas en la app (los logs y diagnósticos quedan en inglés/español, son para depurar)
 - [x] Lista de miembros (se abre al pulsar el número de peers)
 
 ## Modo onion (nivel «Max Security», sin TURN)

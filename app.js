@@ -1046,7 +1046,7 @@ const UI = {
       const ip = p.remoteIp ? ` · ${p.remoteIp}` : '';
       const relay = p.relay ? ' · relay' : '';
       const ver = ' ' + nameMark(p.nickname, p.signed) + (p.verified ? ' ✓' : '') + (p.signed
-        ? ` <b title="${trusted().includes(p.signed) ? 'Identity you trust' : 'Signed, not yet trusted by you'}">${trusted().includes(p.signed) ? '✅' : '🔑'} ${p.signed.slice(0,8)}</b>` : '');
+        ? ` <b title="${tr(trusted().includes(p.signed) ? 'Identity you trust' : 'Signed, not yet trusted by you')}">${trusted().includes(p.signed) ? '✅' : '🔑'} ${p.signed.slice(0,8)}</b>` : '');
       pills.push(`<span class="pill" data-peer="${id}">${escapeHtml(p.nickname || id.slice(0,6))}${ver}${ip}${relay}</span>`);
     }
     if (r.showNoPeerHint && peers.length === 0){
@@ -1315,6 +1315,9 @@ function applyTranslations(){
   for (const [id, k] of [['newChatBtn','new_room'],['securityBtn','security'],['menuBtn','settings_contacts']])
     document.getElementById(id)?.setAttribute('data-label', t(k));
   localizePresets();
+  for (const [sel, k] of [['#menuBtn','settings_contacts'],['#newChatBtn','new_room'],['#send','send'],['#attach','attach']]){
+    const el = document.querySelector(sel); if (el && t(k) !== k){ el.title = t(k); el.ariaLabel = t(k); }
+  }
   // Re-renderizar componentes dinámicos para reflejar el nuevo idioma
   if (typeof UI !== 'undefined' && UI.renderTabs){
     try {
