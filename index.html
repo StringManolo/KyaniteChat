@@ -2,6 +2,8 @@
 <html lang="es" class="theme-dark font-normal">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-fFP2219kKUn5v4b2gTWpF6ox4BaKgp+3CWvs1j5beIA=' 'sha256-kIcgca62s11MrXEZbD4gySuuHz3/0WS2zDDHbpXCKDM=' 'sha256-ZjRUGMr+uVqp5H9r/ab50o5ocuAaMN6fXH298xpyOEA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' wss: https://duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1115">
 <title>Chat P2P</title>
@@ -334,7 +336,8 @@ outline:none;width:220px}
     </div>
     <div class="dlg-body">
       <div class="field"><label data-i18n="room_name"></label><input name="room" required maxlength="64"></div>
-      <div class="field"><label data-i18n="password"></label><input name="password" type="password" maxlength="128"><button type="button" onclick="const i=this.previousElementSibling;i.value=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));i.type='text';i.select()">Generate strong password</button></div>
+      <div class="field"><label data-i18n="password"></label><input name="password" type="password" maxlength="128"><button type="button" data-genpw>Generate password and invitation</button></div>
+      <div class="field"><label>Security level of this room</label><select name="level"></select></div>
       <div class="field"><label data-i18n="your_nickname"></label><input name="nickname" maxlength="32"></div>
     </div>
     <div class="dlg-foot">
@@ -397,5 +400,9 @@ outline:none;width:220px}
 const bar=document.getElementById('tabs'),title=document.getElementById('title');
 new MutationObserver(()=>{const t=bar.querySelector('.tab.active');const c=t&&t.cloneNode(true);c&&c.querySelectorAll('.close,.badge,.dot').forEach(e=>e.remove());title.textContent=c?c.textContent.trim():'Kyanite Chat'}).observe(bar,{childList:true,subtree:true,attributes:true});
 </script>
+<script>
+addEventListener('click',e=>{if(!e.target.closest('[data-genpw]'))return;const i=e.target.closest('[data-genpw]').previousElementSibling;i.value=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));i.type='text';i.select()});
+</script>
+<script src="invite.js"></script>
 </body>
 </html>

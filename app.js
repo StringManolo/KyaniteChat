@@ -1,4 +1,7 @@
 import { createSession } from './modules/session.js';
+import { protect, reveal, setMasterPassword } from './modules/vault.js';
+import { sign, verify, newSeeds } from './modules/identity.js';
+import { preset, PRESETS, torReady, warn } from './presets.js';
 import { createSas } from './modules/sas.js';
 import { t, setLang, getLang, LANG_NAMES } from './i18n.js';
 import { joinRoom, selfId } from './modules/trystero-torrent.js';
@@ -61,11 +64,11 @@ class DB {
       tx.onerror = () => rej(tx.error);
     });
   }
-  get(s, k){ return this.tx(s, 'readonly', o => o.get(k)); }
-  put(s, v){ return this.tx(s, 'readwrite', o => o.put(v)); }
+  async get(s, k){ return reveal(await this.tx(s, 'readonly', o => o.get(k))); }
+  async put(s, v){ if (['rooms','contacts','messages'].includes(s)) v = await protect(v); return this.tx(s, 'readwrite', o => o.put(v)); }
   del(s, k){ return this.tx(s, 'readwrite', o => o.delete(k)); }
-  all(s){ return this.tx(s, 'readonly', o => o.getAll()); }
-  byIndex(s, i, v){ return this.tx(s, 'readonly', o => o.index(i).getAll(v)); }
+  async all(s){ return Promise.all((await this.tx(s, 'readonly', o => o.getAll())).map(reveal)); }
+  async byIndex(s, i, v){ return Promise.all((await this.tx(s, 'readonly', o => o.index(i).getAll(v))).map(reveal)); }
   clear(s){ return this.tx(s, 'readwrite', o => o.clear()); }
 }
 const db = new DB();
@@ -94,6 +97,7 @@ class CryptoClient {
   setKey(roomId, password, salt){ return this.call('setKey', roomId, { password, salt }); }
   encrypt(roomId, password, salt, data){ return this.call('encrypt', roomId, { password, salt, data }); }
   decrypt(roomId, password, salt, iv, data){ return this.call('decrypt', roomId, { password, salt, iv, data }); }
+  signal(roomId, password, salt){ return this.call('signal', roomId, { password, salt }); }
   drop(roomId){ return this.call('drop', roomId, {}); }
 }
 const cryptoClient = new CryptoClient();
@@ -209,12 +213,26 @@ class FileReceiver {
 }
 
 /* ============ ROOM ============ */
+const trusted = () => JSON.parse(localStorage.getItem('kc-trusted') || '[]');
+async function identity(){
+  const v = JSON.parse(localStorage.getItem('kc-identity') || 'null');
+  return v && reveal(v);
+}
+addEventListener('click', async e => {
+  if (e.target.id === 'kcMaster') await setMasterPassword();
+  if (e.target.id === 'kcSign'){
+    if (localStorage.getItem('kc-identity')) localStorage.removeItem('kc-identity');
+    else localStorage.setItem('kc-identity', JSON.stringify(await protect(newSeeds())));
+    location.reload();
+  }
+});
 class Room {
   constructor(id, name, password, nickname, opts={}){
     this.id = id; this.name = name; this.password = password || '';
     this.nickname = nickname || state.settings.nickname || 'Anónimo';
     this.trysteroRoom = null;
     this.sendRaw = null; this.sendCtrl = null;
+    this.level = Object.hasOwn(PRESETS, opts.level) ? opts.level : preset.id;
     this.peers = new Map();
     this.messages = [];
     this.unread = 0;
@@ -259,7 +277,8 @@ class Room {
     try {
       await db.put('rooms', {
         id: this.id, name: this.name,
-        password: state.settings.savePasswords ? this.password : '',
+        level: this.level,
+        password: PRESETS[this.level].save && state.settings.savePasswords ? this.password : '',
         nickname: this.nickname, strategy: this.strategy, createdAt: this.createdAt
       });
     } catch(e){ Logger.warn('db', 'Error persistiendo sala', e.message); }
@@ -283,15 +302,17 @@ class Room {
 
   async connect(){
     if (this.trysteroRoom) return;
+    if (PRESETS[this.level].tor && !(await torReady())) return warn('Tor is not available, so the chat did not connect.');
+    if (this.trysteroRoom) return;
     this.status = 'connecting';
     UI.updateRoomStatus(this);
     Logger.info('conn', `Conectando a "${this.name}" (${this.strategy || state.settings.strategy})`);
 
     const cfg = {
       appId: APP_ID,
-      password: this.password || undefined,
+      password: await cryptoClient.signal(this.id, this.password || '', 'p2p-chat-v1:'+this.name),
       turnConfig: TURN_SERVERS,
-      rtcConfig: { iceTransportPolicy: 'relay' }
+      rtcConfig: { iceTransportPolicy: PRESETS[this.level].relay ? 'relay' : 'all' }
     };
 
     const strategy = this.strategy || state.settings.strategy;
@@ -318,7 +339,15 @@ class Room {
     const [sendMsg, getMsg] = this.trysteroRoom.makeAction('msg');
     const [sendCtrl, getCtrl] = this.trysteroRoom.makeAction('ctrl');
     this.sendRaw = p => Promise.all([...this.peers].filter(([,v]) => v.kem).map(([id,v]) => v.kem.seal(p, box => sendMsg(box, id))));
-    this.sendCtrl = sendCtrl;
+    // Every control message gets the room cascade; after the handshake, the session cascade too.
+    const early = ['hello','ct','commit','reveal'];
+    let order = Promise.resolve();
+    this.sendCtrl = (p, to) => order = order.then(async () => {
+      const box = await cryptoClient.encrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, p);
+      const kem = this.peers.get(to)?.kem;
+      if (early.includes(p.t) || !kem) return early.includes(p.t) && sendCtrl(box, to);
+      kem.seal(box, b => sendCtrl(b, to));
+    }).catch(e => Logger.warn('ctrl', e.message));
 
     getMsg(async (payload, peerId) => {
       if (!this.rateLimiter.check(peerId)){
@@ -328,6 +357,10 @@ class Room {
       catch(e){ Logger.warn('msg', `Session decrypt failed: ${e.message}`); }
     });
     getCtrl(async (payload, peerId) => {
+      try {
+        if (payload.d) payload = await this.peers.get(peerId).kem.open(payload);
+        payload = await cryptoClient.decrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, payload.iv, payload.data);
+      } catch(e){ return Logger.warn('ctrl', `Rejected control message: ${e.message}`); }
       if (!this.rateLimiter.check(peerId)) return;
       await this.handleControl(payload, peerId);
     });
@@ -337,10 +370,14 @@ class Room {
       this.peers.set(peerId, { nickname: null, sas: null, verified: false });
       const peer = this.peers.get(peerId);
       peer.kem = createSession();
-      sendCtrl({ t:'hello', h: peer.kem.hello }, peerId);
+      this.sendCtrl({ t:'hello', h: peer.kem.hello }, peerId);
+      peer.kem.ready.then(async binding => {
+        const seeds = await identity();
+        if (seeds) this.sendCtrl({ t:'id', ...sign(seeds, binding + '|' + selfId) }, peerId);
+      }).catch(e => Logger.warn('id', e.message));
       peer.hs = createSas();
-      peer.hs.then(h => sendCtrl({ t:'commit', c: h.commit }, peerId)).catch(e => Logger.warn('sas', e.message));
-      try { sendCtrl({ t:'nick', nickname: this.nickname }, peerId); } catch(e){ Logger.warn('conn','sendCtrl nick fallo', e.message); }
+      peer.hs.then(h => this.sendCtrl({ t:'commit', c: h.commit }, peerId)).catch(e => Logger.warn('sas', e.message));
+      try { this.sendCtrl({ t:'nick', nickname: this.nickname }, peerId); } catch(e){ Logger.warn('conn','sendCtrl nick fallo', e.message); }
       this.flushPending();
       this.startIcePoll();
       this.startStatsPoll();
@@ -399,7 +436,15 @@ class Room {
 
   async handleControl(payload, peerId){
     const peer = this.peers.get(peerId) || {};
-    if (payload.t === 'hello' && peer.kem){
+    if (payload.t === 'id' && peer.kem){
+      try { peer.signed = await verify(payload, await peer.kem.ready + '|' + peerId); UI.updateRoomStatus(this); }
+      catch(e){ Logger.warn('id', `Signature rejected: ${e.message}`); }
+    } else if (payload.t === 'dm'){
+      const who = peer.nickname || peerId.slice(0,6);
+      if (/^dm-[a-z0-9]+$/.test(payload.room) && Object.hasOwn(PRESETS, payload.level) &&
+          confirm(`${who} invites you to a private chat (${PRESETS[payload.level].name}). Accept?`))
+        await openPrivate(payload, who, this.nickname);
+    } else if (payload.t === 'hello' && peer.kem){
       const c = peer.kem.onHello(payload.h);
       if (c) this.sendCtrl({ t:'ct', c }, peerId);
     } else if (payload.t === 'ct' && peer.kem){
@@ -415,7 +460,7 @@ class Room {
       this.peers.set(peerId, peer);
       UI.updateRoomStatus(this);
     } else if (payload.t === 'nick'){
-      peer.nickname = String(payload.nickname || '').slice(0,32) || peerId.slice(0,6);
+      peer.nickname = String(payload.nickname || '').replace(/[✓✔✅☑🔑]/gu, '').slice(0,32) || peerId.slice(0,6);
       this.peers.set(peerId, peer);
       UI.updateRoomStatus(this);
       UI.renderMessages();
@@ -455,7 +500,7 @@ class Room {
     const nickname = peer.nickname || env.nickname || peerId.slice(0,6);
     // Guardar el nickname en el peer si aún no lo teníamos (fix del "typing")
     if (!peer.nickname && env.nickname){
-      peer.nickname = env.nickname;
+      peer.nickname = String(env.nickname || '').replace(/[✓✔✅☑🔑]/gu, '').slice(0,32) || peerId.slice(0,6);
       this.peers.set(peerId, peer);
     }
 
@@ -874,7 +919,8 @@ const UI = {
     for (const [id, p] of peers){
       const ip = p.remoteIp ? ` · ${p.remoteIp}` : '';
       const relay = p.relay ? ' · relay' : '';
-      const ver = p.verified ? ' ✓' : '';
+      const ver = (p.verified ? ' ✓' : '') + (p.signed
+        ? ` <b title="${trusted().includes(p.signed) ? 'Identity you trust' : 'Signed, not yet trusted by you'}">${trusted().includes(p.signed) ? '✅' : '🔑'} ${p.signed.slice(0,8)}</b>` : '');
       pills.push(`<span class="pill" data-peer="${id}">${escapeHtml(p.nickname || id.slice(0,6))}${ver}${ip}${relay}</span>`);
     }
     if (r.showNoPeerHint && peers.length === 0){
@@ -929,6 +975,21 @@ const UI = {
       Logger.ok('contacts', `Contacto guardado: ${r.name}`);
       UI.renderContacts();
     };
+    const dm = Object.assign(document.createElement('button'), { id: 'pmDm', textContent: 'Private chat' });
+    menu.appendChild(dm);
+    dm.onclick = async () => {
+      close();
+      const rand = n => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/[^a-z0-9]/gi,'');
+      const invite = { t:'dm', room: 'dm-' + rand(12).toLowerCase(), secret: rand(32), level: r.level };
+      await r.sendCtrl(invite, peerId);
+      await openPrivate(invite, p.nickname, r.nickname);
+    };
+    if (p.signed && !trusted().includes(p.signed)){
+      const b = Object.assign(document.createElement('button'), { textContent: 'Trust this identity' });
+      menu.appendChild(b);
+      b.onclick = () => { close(); if (confirm(`Only continue if ${p.signed} matches what they told you over another channel.`)){
+        localStorage.setItem('kc-trusted', JSON.stringify([...trusted(), p.signed])); UI.updateRoomStatus(r); } };
+    }
     document.getElementById('pmCopyId').onclick = () => { navigator.clipboard.writeText(peerId); close(); };
     setTimeout(() => document.addEventListener('click', close, { once:true }), 50);
   },
@@ -949,6 +1010,7 @@ const UI = {
       </div>`).join('');
     el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => {
       const c = state.contacts.find(x => x.id === b.dataset.open);
+      if (c.secret) return createChat({ name: c.id, password: c.secret, nickname: state.settings.nickname, level: c.level });
       const f = document.getElementById('newChatForm');
       f.room.value = c.id;
       f.nickname.value = c.nickname || '';
@@ -1176,7 +1238,7 @@ function showFileWarningDialog(fileName){
 
 
 /* ============ CREATE / RESTORE ROOMS ============ */
-async function createChat({ name, password, nickname }){
+async function createChat({ name, password, nickname, level }){
   const roomId = name.toLowerCase().trim();
   if (state.rooms.has(roomId)){
     await UI.setActive(roomId);
@@ -1184,7 +1246,7 @@ async function createChat({ name, password, nickname }){
     if (existing.status !== 'connected') await existing.connect();
     return existing;
   }
-  const r = new Room(roomId, name.trim(), password||'', nickname);
+  const r = new Room(roomId, name.trim(), password||'', nickname, { level });
   await r.init();
   await r.persistRoom();
   state.rooms.set(roomId, r);
@@ -1195,13 +1257,24 @@ async function createChat({ name, password, nickname }){
   return r;
 }
 
+// A private chat is a room with a random 256-bit secret; the contact keeps it if the level allows saving.
+async function openPrivate({ room, secret, level }, peerName, myName){
+  if (!Object.hasOwn(PRESETS, level)) return;
+  if (PRESETS[level].save){
+    await db.put('contacts', { id: room, nickname: peerName || 'private', secret, level, verified: false, at: Date.now() });
+    state.contacts = await db.all('contacts');
+    UI.renderContacts();
+  }
+  await createChat({ name: room, password: secret, nickname: myName, level });
+}
+
 async function restoreSavedRooms(){
   const saved = await db.all('rooms').catch(()=>[]) || [];
   if (!saved.length) return;
   Logger.info('app', `Restaurando ${saved.length} sala(s)`);
   for (const s of saved){
     try {
-      const r = new Room(s.id, s.name, s.password || '', s.nickname, { strategy: s.strategy, createdAt: s.createdAt });
+      const r = new Room(s.id, s.name, s.password || '', s.nickname, { strategy: s.strategy, createdAt: s.createdAt, level: s.level });
       await r.init();
       state.rooms.set(s.id, r);
     } catch(e){ Logger.warn('app', `Fallo restaurando "${s.name}"`, e.message); }
@@ -1453,7 +1526,7 @@ async function init(){
     e.preventDefault();
     const data = new FormData(form);
     dlg.close();
-    await createChat({ name: data.get('room'), password: data.get('password'), nickname: data.get('nickname') });
+    await createChat({ name: data.get('room'), password: data.get('password'), nickname: data.get('nickname'), level: data.get('level') });
   };
 
   const composer = document.getElementById('composer');
@@ -1592,6 +1665,10 @@ async function init(){
 
   armInactivityWatch();
 
+  if (sessionStorage.getItem('kc-migrate')){
+    for (const s of ['rooms','contacts','messages']) for (const v of await db.all(s)) await db.put(s, v);
+    sessionStorage.removeItem('kc-migrate');
+  }
   await restoreRooms();
 }
 

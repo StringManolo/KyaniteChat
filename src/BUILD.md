@@ -1,0 +1,2 @@
+# Run in an empty folder holding these files: npm i @noble/post-quantum@0.5.2 @noble/curves@2.0.1 hash-wasm@4.12.0 @oqs/liboqs-js@0.15.1 esbuild@0.25.0; touch empty.js; esbuild session.js --bundle --format=esm --alias:crypto=./empty.js --outfile=session.js.out (worker.js: --format=iife)
+Before building, edit @oqs/liboqs-js/src/algorithms/kem/hqc/hqc-256.js: import factory from '../../../../dist/hqc-256.min.js' and replace 'await import(modulePath)' with '{ default: factory }'. Add --external:node:* to the session.js build.
