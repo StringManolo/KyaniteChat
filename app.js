@@ -1,7 +1,8 @@
 import { createSession } from './modules/session.js';
 import { protect, reveal, setMasterPassword } from './modules/vault.js';
 import { sign, verify, newSeeds } from './modules/identity.js';
-import { preset, PRESETS, torReady, warn, askLevel } from './presets.js';
+import { preset, PRESETS, torReady, warn, askLevel, localizePresets } from './presets.js';
+import { tr } from './strings.js';
 import { announce, handle as adminHandle, adminMenu } from './admin.js';
 import { createSas } from './modules/sas.js';
 import { t, setLang, getLang, LANG_NAMES } from './i18n.js';
@@ -283,15 +284,15 @@ addEventListener('click', async e => {
   if (e.target.id === 'kcMaster') await setMasterPassword();
   if (e.target.id === 'kcRemember'){
     const on = localStorage.getItem('kc-remember') === '1';
-    if (!on && !confirm('Room keys will stay on this device, unencrypted unless you set a master password. Continue?')) return;
+    if (!on && !confirm(tr('Room keys will stay on this device, unencrypted unless you set a master password. Continue?'))) return;
     if (on) localStorage.removeItem('kc-remember'); else localStorage.setItem('kc-remember', '1');
     for (const r of state.rooms.values()) await r.persistRoom();
     e.target.textContent = on ? 'Remember Max Security rooms (for background)' : 'Forget Max Security room keys';
   }
   if (e.target.id === 'kcMine'){
     const s = await identity();
-    if (!s) alert('Turn on signing first.');
-    else prompt('Your identity fingerprint', await verify(sign(s, 'fp'), 'fp'));
+    if (!s) alert(tr('Turn on signing first.'));
+    else prompt(tr('Your identity fingerprint'), await verify(sign(s, 'fp'), 'fp'));
   }
   if (e.target.id === 'kcSign'){
     if (localStorage.getItem('kc-identity')) localStorage.removeItem('kc-identity');
@@ -543,7 +544,7 @@ class Room {
     } else if (payload.t === 'dm'){
       const who = peer.nickname || peerId.slice(0,6);
       if (/^dm-[a-z0-9]+$/.test(payload.room) && Object.hasOwn(PRESETS, payload.level) &&
-          confirm(`${who} invites you to a private chat (${PRESETS[payload.level].name}). Accept?`))
+          confirm(tr('{who} invites you to a private chat ({level}). Accept?', { who, level: PRESETS[payload.level].name })))
         await openPrivate(payload, who, this.nickname);
     } else if (payload.t === 'hello' && peer.kem){
       const c = peer.kem.onHello(payload.h);
@@ -660,7 +661,7 @@ class Room {
 
   async sendFile(file){
     if (!this.hasRecipient()){ Logger.warn('file','Sin peers'); return; }
-    if (file.size > MAX_FILE){ alert(`Files up to ${fmtBytes(MAX_FILE)} can be sent.`); return; }
+    if (file.size > MAX_FILE){ alert(tr('Files up to {size} can be sent.', { size: fmtBytes(MAX_FILE) })); return; }
     const id = crypto.randomUUID();
     const meta = { name: file.name, size: file.size, mime: file.type || 'application/octet-stream' };
     Logger.info('file', `Enviando ${meta.name} (${fmtBytes(meta.size)})`);
@@ -1112,7 +1113,7 @@ const UI = {
     if (p.signed && !trusted().includes(p.signed)){
       const b = Object.assign(document.createElement('button'), { textContent: t('trust_id') });
       menu.appendChild(b);
-      b.onclick = () => { close(); if (confirm(`Only continue if ${p.signed} matches what they told you over another channel.`)){
+      b.onclick = () => { close(); if (confirm(tr('Only continue if {fp} matches what they told you over another channel.', { fp: p.signed }))){
         localStorage.setItem('kc-trusted', JSON.stringify([...trusted(), p.signed]));
         const all = pins(), n = norm(p.nickname);
         if (n) localStorage.setItem('kc-pins', JSON.stringify({ ...all, [n]: [...(Object.hasOwn(all, n) ? all[n] : []), p.signed] }));
@@ -1294,6 +1295,7 @@ function applyTranslations(){
   // Sidebar labels are drawn by CSS, which reads this attribute.
   for (const [id, k] of [['newChatBtn','new_room'],['securityBtn','security'],['menuBtn','settings_contacts']])
     document.getElementById(id)?.setAttribute('data-label', t(k));
+  localizePresets();
   // Re-renderizar componentes dinámicos para reflejar el nuevo idioma
   if (typeof UI !== 'undefined' && UI.renderTabs){
     try {

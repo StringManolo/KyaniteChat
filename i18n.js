@@ -389,8 +389,9 @@ file_warn_omitted_body: 'File "{name}" has NOT been saved to history (option dis
 };
 
 let current = 'en';
-export function setLang(l){ if(dict[l]){ current = l; document.documentElement.lang = l; } }
+export function setLang(l){ if(dict[l]){ current = l; document.documentElement.lang = l; try { localStorage.setItem('kc-lang', l); } catch {} } }
 export function getLang(){ return current; }
+try { setLang(localStorage.getItem('kc-lang')); } catch {}
 export function t(key, vars){
   let s = (dict[current] && dict[current][key]) || (dict.en && dict.en[key]) || key;
   if (vars) for (const k in vars) s = s.split('{'+k+'}').join(String(vars[k]));

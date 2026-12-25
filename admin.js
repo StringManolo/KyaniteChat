@@ -2,6 +2,7 @@
 import { sign, verify, newSeeds } from './modules/identity.js';
 import { protect, reveal } from './modules/vault.js';
 import { t } from './i18n.js';
+import { tr } from './strings.js';
 import { selfId } from './modules/trystero-torrent.js';
 const load = id => JSON.parse(localStorage.getItem('kc-adm:' + id) || 'null');
 const save = (id, v) => localStorage.setItem('kc-adm:' + id, JSON.stringify(v));
@@ -69,7 +70,7 @@ export async function handle(room, p, peerId, peer){
     if (fps.at(-1) !== await fpOf(await reveal(st.seeds))) return;
     save(room.id, { ...st, chain: p.chain });
     for (const [id, other] of room.peers) if (other.kem) await announce(room, id, await other.kem.ready);
-    alert(`You are now an admin of ${room.name}.`);
+    alert(tr('You are now an admin of {room}.', { room: room.name }));
   } else if (p.t === 'rekey'){
     await admin(p.chain, p.sig, `rekey|${p.epoch}|${p.secret}`);
     if (Number.isSafeInteger(p.epoch) && p.epoch > st.epoch && typeof p.secret === 'string' && p.secret.length >= 32)
@@ -87,7 +88,7 @@ async function expel(room, target){
   }
   const invite = `kchat://argon.kyanite/#v1.${b64u(room.id)}.${b64u(secret)}.${room.level}.${a.st.root}`;
   await move(room, a.st, secret, epoch);
-  prompt('Send this new invitation to members who were offline', invite);
+  prompt(tr('Send this new invitation to members who were offline'), invite);
 }
 export async function adminMenu(room, peerId, menu, close){
   const a = await me(room.id), peer = room.peers.get(peerId);

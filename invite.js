@@ -3,6 +3,7 @@ const PREFIX = 'kchat://argon.kyanite/#v1.';
 const b64u = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)));
 import { t } from './i18n.js';
+import { tr } from './strings.js';
 import { createRoot, joinRoot } from './admin.js';
 // The form is created on demand, so everything is delegated from the document.
 let form;
@@ -17,7 +18,7 @@ function readInvite(){
     try { mine = localStorage.getItem('kc-preset') || mine; } catch {}
     // A link must not silently lower protection.
     if (!order.includes(level) || (order.indexOf(level) < order.indexOf(mine) &&
-        !confirm(`This invitation uses a weaker level (${level}) that may expose your IP. Use it?`))) throw new Error('rejected');
+        !confirm(tr('This invitation uses a weaker level ({level}) that may expose your IP. Use it?', { level })))) throw new Error('rejected');
     field('level').value = level;
     if (room && secret){ field('room').value = room; field('password').value = secret; joinRoot(room.toLowerCase(), root); }
   } catch { field('room').value = ''; }
@@ -34,5 +35,5 @@ addEventListener('click', async e => {
   if (!room) return;
   const link = PREFIX + b64u(room) + '.' + b64u(field('password').value) + '.' + field('level').value + '.' + await createRoot(room);
   navigator.clipboard.writeText(link).then(() => button.textContent = t('invite_copied'),
-    () => prompt('Copy this invitation', link));
+    () => prompt(tr('Copy this invitation'), link));
 });

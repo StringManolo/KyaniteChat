@@ -1,3 +1,4 @@
+import { tr, localize } from './strings.js';
 export const PRESETS = {
   max: { name:'Max Security (with TURN)', tor:true, relay:true, save:false,
     plain:'Hides your IP with Tor and never stores new passwords. If Tor is not working, it does not connect. Slowest.',
@@ -32,10 +33,10 @@ export function warn(text){
   if (document.getElementById('torWarn')) return;
   const bar = el('div'), row = el('div'); bar.id = 'torWarn'; bar.className = 'kc-warn';
   const button = (label, fn) => { const b = el('button', label); b.className = 'kc-btn'; b.onclick = fn; row.append(b); };
-  button('Change level', () => dlg.showModal());
+  button('Change level', () => { localize(dlg); dlg.showModal(); });
   button('Retry', () => location.reload());
   button('Dismiss', () => bar.remove());
-  bar.append(el('div', text), row); document.body.append(bar);
+  bar.append(el('div', text), row); localize(bar); document.body.append(bar);
 }
 export function askLevel(){
   return new Promise(done => {
@@ -50,14 +51,15 @@ export function askLevel(){
     option('max', PRESETS.max.name, 'Hides your IP with Tor. Does not connect without it.');
     option('', 'Cancel', 'Stay disconnected.');
     d.onclose = () => { done(d.returnValue || null); d.remove(); };
-    document.body.append(d); d.showModal();
+    localize(d); document.body.append(d); d.showModal();
   });
 }
 const dlg = el('dialog'); dlg.className = 'kc-dlg';
 dlg.append(el('h3', 'Security level'));
 for (const [key, p] of Object.entries(PRESETS)){
   const b = el('button'); b.className = key === id ? 'kc-card on' : 'kc-card';
-  b.append(el('strong', p.name + (key === id ? ' (selected)' : '')), el('div', p.plain), el('small', p.tech));
+  b.append(el('strong', p.name), el('div', p.plain), el('small', p.tech));
+  if (key === id) b.append(el('em', '(selected)'));
   b.onclick = () => { try { localStorage.setItem('kc-preset', key); } catch {} location.reload(); };
   dlg.append(b);
 }
@@ -123,6 +125,10 @@ const actions = el('div'); actions.className = 'kc-actions';
 for (const b of [master, signing, mine, remember, close]){ b.className = 'kc-btn'; actions.append(b); }
 dlg.append(actions);
 const open = el('button'); open.className = 'icon-btn'; open.id = 'securityBtn'; open.innerHTML = '<span class="ic ic-shield" aria-hidden="true"></span>'; open.title = open.ariaLabel = 'Security: ' + preset.name;
-open.onclick = () => dlg.showModal();
+open.onclick = () => { localize(dlg); dlg.showModal(); };
 document.querySelector('header').insertBefore(open, document.getElementById('newChatBtn'));
 document.body.append(dlg);
+export function localizePresets(){
+  localize(dlg); localize(select.parentNode);
+  const b = document.getElementById('securityBtn'); b.title = b.ariaLabel = tr('Security level') + ': ' + preset.name;
+}
