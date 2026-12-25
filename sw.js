@@ -1,10 +1,10 @@
-const CACHE = 'kyanite-chat-v51';
+const CACHE = 'kyanite-chat-v52';
 const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './strings.js',
   './', './index.html', './app.js', './i18n.js',
-  './manifest.json', './icon.svg',
+  './manifest.json', './icon-maskable-512.png',
   './modules/crypto.worker.js', './modules/sas.js', './modules/session.js', './invite.js', './admin.js', './presets.js', './modules/vault.js', './modules/identity.js', './desktop.css', './wallpaper.jpg',
   './modules/trystero-torrent.js',
   './modules/trystero-nostr.js',

@@ -31,8 +31,8 @@
 - [x] Nombre «Kyanite Chat» en título, manifiesto y cabeceras
 - [x] Actualizar los README (es, en, de, zh, ru)
 - [ ] Traducir guía y botones nuevos (es, en, de, zh, ru). Hechos los botones y menús; la guía, el diálogo de niveles, la contraseña maestra y los `alert` están en los cinco idiomas (`strings.js`); faltan los detalles técnicos de cada nivel, algunas opciones del menú y la revisión por hablantes nativos
-- [x] Crear y añadir icono propio a la app (`icon.svg` y PNG; icono en la Kyanite Store). El lanzador del escritorio aún usa el de Chromium
-- [ ] Poner el icono propio en el lanzador `kyanite-chat.desktop` (KyaniteDesktop)
+- [x] Crear y añadir icono propio a la app (logo del mantenedor en PNG; también en la Kyanite Store)
+- [x] Icono propio en el lanzador `kyanite-chat.desktop` (KyaniteDesktop; falta comprobarlo en el dispositivo)
 - [ ] Añadir / actualizar las guías dentro de la app
 - [ ] Actualizar toda la documentación, nombre de la app, etc.
 - [ ] Soporte completo de idiomas en la app (quedan textos fijos en inglés y español)
