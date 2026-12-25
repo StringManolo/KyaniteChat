@@ -13,7 +13,7 @@
 
 ## Imprescindible para la primera versión (beta)
 - [ ] Probar en dispositivos reales: firmas, lista de permitidos, salas públicas, admins y expulsión (los admins se dan por buenos hasta que fallen). Probado en Chromium con signaling simulado: texto, archivo de 2 MB y escritura; sin probar en red real
-- [ ] Verificar los TURN de `TURN_SERVERS` (credenciales fijas, alguna parece de ejemplo). Una fuente externa da `openrelay.metered.ca` por muerto; sin comprobar desde un dispositivo. Si ninguno responde, «Max Security» y «Private» no conectan
+- [ ] Verificar los TURN de `TURN_SERVERS` en un dispositivo (credenciales públicas fijas; la de expressturn parece de ejemplo). Quitado `openrelay.metered.ca` (fuente externa: muerto) y añadido `freestun.net`, sin comprobar. Si ninguno responde, «Max Security» y «Private» no conectan. Solución estable: TURN propio o con cuenta
 - [x] Borrar `old/`, `demo/` e `indexNoCache3.html` (mismo origen que el chat)
 - [x] Retirar la confianza a una identidad (desde el menú del participante)
 - [x] Retirar la confianza a alguien que no está conectado (pestaña Contactos)
