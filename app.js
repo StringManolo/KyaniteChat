@@ -215,7 +215,7 @@ class FileReceiver {
 /* ============ ROOM ============ */
 const trusted = () => JSON.parse(localStorage.getItem('kc-trusted') || '[]');
 // Fingerprint(s) of the official Kyanite-Dev identity. Public value: replace it if the identity is lost.
-const OFFICIAL = [];
+const OFFICIAL = ['ad1365e2ca23c9608804'];
 const cleanName = s => String(s || '').replace(/[✓✔✅☑🔑★⭐⚠]/gu, '').slice(0,32);
 const norm = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const pins = () => JSON.parse(localStorage.getItem('kc-pins') || '{}');
@@ -1709,6 +1709,8 @@ async function init(){
     for (const s of ['rooms','contacts','messages']) for (const v of await db.all(s)) await db.put(s, v);
     sessionStorage.removeItem('kc-migrate');
   }
+  const seeds = JSON.parse(localStorage.getItem('kc-identity') || 'null');
+  if (seeds && !seeds.box) localStorage.setItem('kc-identity', JSON.stringify(await protect(seeds)));
   await restoreRooms();
 }
 

@@ -47,3 +47,20 @@ html[data-theme="light"] .msg:not(.system)>span:not(.meta){display:block}
 }
 #title{display:none}
 @media (min-width:700px) and (min-aspect-ratio:1/1){#title{display:flex}}
+
+/* Security dialog, password prompt and Tor notice */
+.kc-dlg{box-sizing:border-box;width:min(560px,94vw);max-height:88vh;margin:auto;padding:20px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px}
+.kc-dlg::backdrop{background:rgba(0,0,0,.6)}
+.kc-dlg h3{margin:4px 0 12px}
+.kc-card{display:block;width:100%;margin:8px 0;padding:12px;text-align:left;font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.kc-card.on{border:2px solid var(--accent)}
+.kc-card div{margin:4px 0}
+.kc-card small{display:block;color:var(--muted)}
+.kc-dlg summary{padding:10px 0;font-weight:600;cursor:pointer;border-bottom:1px solid var(--border)}
+.kc-dlg li{margin:6px 0}
+.kc-actions{display:grid;gap:8px;margin-top:16px}
+.kc-btn{min-height:44px;padding:8px 14px;font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.kc-ask form{display:grid;gap:12px}
+.kc-ask input{box-sizing:border-box;width:100%;min-height:44px;padding:8px 12px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px}
+.kc-warn{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;max-width:520px;margin:auto;padding:12px;background:var(--panel);color:var(--text);border:2px solid var(--err);border-radius:12px}
+.kc-warn div+div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

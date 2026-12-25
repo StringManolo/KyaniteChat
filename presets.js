@@ -1,5 +1,5 @@
 export const PRESETS = {
-  max: { name:'Max Security', tor:true, relay:true, save:false,
+  max: { name:'Max Security (with TURN)', tor:true, relay:true, save:false,
     plain:'Hides your IP with Tor and never stores new passwords. If Tor is not working, it does not connect. Slowest.',
     tech:'Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)' },
   balanced: { name:'Private', tor:false, relay:true, save:true,
@@ -30,20 +30,24 @@ export async function torReady(){
 const el = (tag, text, css) => Object.assign(document.createElement(tag), { textContent: text || '', style: css || '' });
 export function warn(text){
   if (document.getElementById('torWarn')) return;
-  const b = el('button', text + ' Tap to retry.', 'position:fixed;top:0;left:0;right:0;z-index:99;padding:10px;background:#a3261d;color:#fff;border:0');
-  b.id = 'torWarn'; b.onclick = () => location.reload(); document.body.append(b);
+  const bar = el('div'), row = el('div'); bar.id = 'torWarn'; bar.className = 'kc-warn';
+  const button = (label, fn) => { const b = el('button', label); b.className = 'kc-btn'; b.onclick = fn; row.append(b); };
+  button('Change level', () => dlg.showModal());
+  button('Retry', () => location.reload());
+  button('Dismiss', () => bar.remove());
+  bar.append(el('div', text), row); document.body.append(bar);
 }
-const dlg = el('dialog', '', 'max-width:560px;border-radius:10px;padding:20px');
+const dlg = el('dialog'); dlg.className = 'kc-dlg';
 dlg.append(el('h3', 'Security level'));
 for (const [key, p] of Object.entries(PRESETS)){
-  const b = el('button', '', 'display:block;width:100%;text-align:left;margin:8px 0;padding:10px;border-radius:8px;cursor:pointer');
-  b.append(el('strong', p.name + (key === id ? ' (selected)' : '')), el('div', p.plain), el('small', p.tech, 'display:block;color:gray'));
+  const b = el('button'); b.className = key === id ? 'kc-card on' : 'kc-card';
+  b.append(el('strong', p.name + (key === id ? ' (selected)' : '')), el('div', p.plain), el('small', p.tech));
   b.onclick = () => { try { localStorage.setItem('kc-preset', key); } catch {} location.reload(); };
   dlg.append(b);
 }
 const section = (title, items) => {
   const d = el('details'), ul = el('ul');
-  d.append(el('summary', title, 'cursor:pointer;margin:8px 0;font-weight:bold'), ul);
+  d.append(el('summary', title), ul);
   for (const t of items) ul.append(el('li', t));
   dlg.append(d);
 };
@@ -70,7 +74,7 @@ section('Identity', [
 ]);
 section('What is stored on this device', [
   'A master password (12+ characters) encrypts saved rooms, contacts and messages. There is no recovery.',
-  'Set it before you turn on signing, or your signing keys stay unencrypted.',
+  'It also encrypts your signing identity.',
   'Max Security does not save room keys unless you choose to remember them. After a restart, join again with your invitation.',
   '“Delete for everyone” asks others to delete your own message. It works while you have not restarted, and cannot stop copies.'
 ]);
@@ -89,7 +93,10 @@ const master = el('button', 'Set a master password'); master.id = 'kcMaster';
 const mine = el('button', 'Show my fingerprint'); mine.id = 'kcMine';
 const remember = el('button', localStorage.getItem('kc-remember') === '1' ? 'Forget Max Security room keys' : 'Remember Max Security rooms (for background)'); remember.id = 'kcRemember';
 const signing = el('button', localStorage.getItem('kc-identity') ? 'Stop signing (deletes your identity)' : 'Sign my messages (optional identity)'); signing.id = 'kcSign';
-dlg.append(master, signing, mine, remember, close);
-const open = el('button', 'Security: ' + preset.name, 'position:fixed;right:12px;top:10px;z-index:20;padding:6px 10px;border-radius:6px;cursor:pointer');
+const actions = el('div'); actions.className = 'kc-actions';
+for (const b of [master, signing, mine, remember, close]){ b.className = 'kc-btn'; actions.append(b); }
+dlg.append(actions);
+const open = el('button', '🛡'); open.className = 'icon-btn'; open.title = open.ariaLabel = 'Security: ' + preset.name;
 open.onclick = () => dlg.showModal();
-document.body.append(open, dlg);
+document.querySelector('header').insertBefore(open, document.getElementById('newChatBtn'));
+document.body.append(dlg);

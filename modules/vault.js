@@ -7,8 +7,8 @@ const enc = (data, salt = cfg.salt) => call('encrypt', { password: pass, salt, d
 const dec = box => call('decrypt', { password: pass, salt: cfg.salt, iv: box.iv, data: box.data });
 function ask(title){
   return new Promise(ok => {
-    const d = document.createElement('dialog'), f = document.createElement('form'), i = document.createElement('input');
-    i.type = 'password'; i.required = true; f.method = 'dialog'; f.append(title, i, Object.assign(document.createElement('button'), { textContent: 'OK' }));
+    const d = Object.assign(document.createElement('dialog'), { className: 'kc-dlg kc-ask' }), f = document.createElement('form'), i = document.createElement('input');
+    i.type = 'password'; i.required = true; f.method = 'dialog'; f.append(title, i, Object.assign(document.createElement('button'), { textContent: 'OK', className: 'kc-btn' }));
     d.append(f); document.body.append(d); d.oncancel = e => e.preventDefault(); d.onclose = () => { ok(i.value); d.remove(); }; d.showModal();
   });
 }
