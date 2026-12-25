@@ -403,6 +403,6 @@ new MutationObserver(()=>{const t=bar.querySelector('.tab.active');const c=t&&t.
 <script>
 addEventListener('click',e=>{if(!e.target.closest('[data-genpw]'))return;const i=e.target.closest('[data-genpw]').previousElementSibling;i.value=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));i.type='text';i.select()});
 </script>
-<script src="invite.js"></script>
+<script type="module" src="invite.js"></script>
 </body>
 </html>

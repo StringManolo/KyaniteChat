@@ -2,6 +2,7 @@ import { createSession } from './modules/session.js';
 import { protect, reveal, setMasterPassword } from './modules/vault.js';
 import { sign, verify, newSeeds } from './modules/identity.js';
 import { preset, PRESETS, torReady, warn, askLevel } from './presets.js';
+import { announce, handle as adminHandle, adminMenu } from './admin.js';
 import { createSas } from './modules/sas.js';
 import { t, setLang, getLang, LANG_NAMES } from './i18n.js';
 import { joinRoom, selfId } from './modules/trystero-torrent.js';
@@ -378,7 +379,8 @@ class Room {
       const kem = this.peers.get(to)?.kem;
         if (!early.includes(p.t) && !['id','nick'].includes(p.t) && !allowed(this, this.peers.get(to))) return;
       if (early.includes(p.t) || !kem) return early.includes(p.t) && sendCtrl(box, to);
-      kem.seal(box, b => sendCtrl(b, to));
+      const sent = kem.seal(box, b => sendCtrl(b, to));
+      if (p.t === 'rekey') await sent;
     }).catch(e => Logger.warn('ctrl', e.message));
 
     getMsg(async (payload, peerId) => {
@@ -405,6 +407,7 @@ class Room {
       peer.kem = createSession();
       this.sendCtrl({ t:'hello', h: peer.kem.hello }, peerId);
       peer.kem.ready.then(async binding => {
+        await announce(this, peerId, binding);
         const seeds = await identity();
         if (seeds) this.sendCtrl({ t:'id', ...sign(seeds, binding + '|' + selfId) }, peerId);
       }).catch(e => Logger.warn('id', e.message));
@@ -471,7 +474,9 @@ class Room {
   async handleControl(payload, peerId){
     const peer = this.peers.get(peerId) || {};
     if (!['hello','ct','commit','reveal','id','nick'].includes(payload.t) && !allowed(this, peer)) return;
-    if (payload.t === 'id' && peer.kem){
+    if (['iam','askAdmin','myAdmin','grant','rekey'].includes(payload.t)){
+      await adminHandle(this, payload, peerId, peer).catch(e => Logger.warn('admin', e.message));
+    } else if (payload.t === 'id' && peer.kem){
       try { peer.signed = await verify(payload, await peer.kem.ready + '|' + peerId); UI.updateRoomStatus(this); UI.renderMessages(); this.flushPending(); }
       catch(e){ Logger.warn('id', `Signature rejected: ${e.message}`); }
     } else if (payload.t === 'dm'){
@@ -1050,6 +1055,7 @@ const UI = {
     const only = Object.assign(document.createElement('button'), { textContent: r.only ? 'Allow everyone in this room' : 'Only trusted identities in this room' });
     menu.appendChild(only);
     only.onclick = async () => { close(); r.only = !r.only; await r.persistRoom(); r.flushPending(); };
+    adminMenu(r, peerId, menu, close);
     document.getElementById('pmCopyId').onclick = () => { navigator.clipboard.writeText(peerId); close(); };
     setTimeout(() => document.addEventListener('click', close, { once:true }), 50);
   },
@@ -1303,6 +1309,10 @@ async function createChat({ name, password, nickname, level }){
   if (state.rooms.has(roomId)){
     await UI.setActive(roomId);
     const existing = state.rooms.get(roomId);
+    if (password && password !== existing.password){
+      existing.password = password; existing.disconnect(); await existing.persistRoom();
+      await new Promise(done => setTimeout(done, 800));
+    }
     if (existing.status !== 'connected') await existing.connect();
     return existing;
   }

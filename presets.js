@@ -88,6 +88,13 @@ section('Identity', [
   'Kyanite-Dev is genuine only with a ★. Look-alike letters can imitate any name, so trust the mark, not the name.',
   'Stopping signing, or losing this device’s data, deletes your identity for good. Create a new one and ask contacts to trust it again.'
 ]);
+section('Admins', [
+  'Whoever creates a room with “Generate password and invitation” is its first admin. Older rooms and the public rooms have none.',
+  'In a participant’s menu an admin can make someone an admin, or expel them. Expelling changes the room key. Members who were offline need the new invitation.',
+  'You can only expel people below you. The app enforces this order: an admin using a modified app could ignore it, so appoint only people you trust.',
+  'Do not expel from two devices at the same time, or the room can split in two.',
+  'Admin keys live on this device. If you delete its data you stop being admin.'
+]);
 section('What is stored on this device', [
   'A master password (12+ characters) encrypts saved rooms, contacts and messages. There is no recovery.',
   'It also encrypts your signing identity.',
