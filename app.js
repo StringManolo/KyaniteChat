@@ -16,6 +16,10 @@ const DB_VERSION = 3;
 const MAX_LOGS = 800;
 const CHUNK_SIZE = 16 * 1024;
 const RATE_LIMIT = { max: 30, window: 10000 };
+const MAX_FILE = 50 * 1024 * 1024;
+const MAX_TEXT = 100000;
+const SAFE_IMAGE = /^image\/(png|jpe?g|gif|webp)$/;
+const isStr = (v, max) => typeof v === 'string' && v.length > 0 && v.length <= max;
 const PEER_WARN_MS = 30000;
 const INACTIVITY_LOCK_MS = 5 * 60 * 1000;
 const PIN_HASH_KEY = 'pin-hash-v1';
@@ -182,7 +186,6 @@ const state = {
   locked: false,
   lastActivity: Date.now()
 };
-window.__debug = state;
 
 /* ============ RATE LIMITER ============ */
 class RateLimiter {
@@ -200,17 +203,32 @@ class RateLimiter {
 /* ============ FILE RECEIVER ============ */
 class FileReceiver {
   constructor(){ this.transfers = new Map(); }
-  start(id, meta){ this.transfers.set(id, { ...meta, chunks:[], received:0 }); }
-  chunk(id, index, dataB64){
-    const t = this.transfers.get(id); if (!t) return;
+  // Everything here comes from the other side: check it, and tie each transfer to its sender.
+  start(id, meta, peerId){
+    if (!isStr(id, 64) || this.transfers.has(id) || !isStr(meta?.name, 255) || typeof meta.mime !== 'string') return false;
+    if (!Number.isSafeInteger(meta.size) || meta.size < 0 || meta.size > MAX_FILE) return false;
+    if ([...this.transfers.values()].filter(t => t.peerId === peerId).length >= 3) return false;
+    this.transfers.set(id, { name: meta.name, mime: meta.mime, size: meta.size, peerId,
+      total: Math.ceil(meta.size / CHUNK_SIZE), chunks:[], received:0 });
+    return true;
+  }
+  // True only for a new, valid chunk: those skip the rate limit, and their number is bounded by the file size.
+  chunk(id, index, dataB64, peerId){
+    const t = this.transfers.get(id);
+    if (!t || t.peerId !== peerId || !Number.isInteger(index) || index < 0 || index >= t.total || t.chunks[index]) return false;
+    if (!isStr(dataB64, Math.ceil(CHUNK_SIZE / 3) * 4)) return false;
     t.chunks[index] = b64d(dataB64); t.received++;
+    return true;
   }
-  end(id){
-    const t = this.transfers.get(id); if (!t) return null;
+  end(id, peerId){
+    const t = this.transfers.get(id); if (!t || t.peerId !== peerId) return null;
     this.transfers.delete(id);
-    const blob = new Blob(t.chunks, { type: t.mime || 'application/octet-stream' });
-    return { blob, name: t.name, mime: t.mime, size: t.size };
+    if (t.received !== t.total) return null;
+    const mime = SAFE_IMAGE.test(t.mime) || t.mime.startsWith('video/') ? t.mime : 'application/octet-stream';
+    const blob = new Blob(t.chunks, { type: mime });
+    return { blob, name: t.name, mime, size: blob.size };
   }
+  forget(peerId){ for (const [id, t] of this.transfers) if (t.peerId === peerId) this.transfers.delete(id); }
 }
 
 /* ============ ROOM ============ */
@@ -224,6 +242,11 @@ function nameMark(name, fp){
   const n = norm(name), p = pins();
   if (n === 'kyanitedev') return OFFICIAL.includes(fp) ? '★ ' : '⚠️ unverified ';
   return Object.hasOwn(p, n) && !p[n].includes(fp) ? '⚠️ unverified ' : '';
+}
+function untrust(fp){
+  localStorage.setItem('kc-trusted', JSON.stringify(trusted().filter(f => f !== fp)));
+  const all = Object.entries(pins()).map(([n, fps]) => [n, fps.filter(f => f !== fp)]).filter(([, fps]) => fps.length);
+  localStorage.setItem('kc-pins', JSON.stringify(Object.fromEntries(all)));
 }
 const allowed = (room, peer) => !room.only || !!peer?.signed && (trusted().includes(peer.signed) || OFFICIAL.includes(peer.signed));
 async function identity(){
@@ -264,6 +287,8 @@ class Room {
     this.status = 'disconnected';
     this.ecdh = null;
     this.rateLimiter = new RateLimiter(RATE_LIMIT.max, RATE_LIMIT.window);
+    this.typingLimiter = new RateLimiter(10, RATE_LIMIT.window);
+    this.lastTyping = 0;
     this.fileReceiver = new FileReceiver();
     this.typingTimeout = null;
     this.strategy = opts.strategy || null;
@@ -383,20 +408,20 @@ class Room {
       if (p.t === 'rekey') await sent;
     }).catch(e => Logger.warn('ctrl', e.message));
 
-    getMsg(async (payload, peerId) => {
-      if (!this.rateLimiter.check(peerId)){
-        Logger.warn('msg', `Rate limit para ${peerId.slice(0,6)}`); return;
-      }
-      if (!allowed(this, this.peers.get(peerId))) return;
-      try { await this.handleIncoming(await this.peers.get(peerId).kem.open(payload), peerId); }
-      catch(e){ Logger.warn('msg', `Session decrypt failed: ${e.message}`); }
+    let inbox = Promise.resolve();
+    getMsg((payload, peerId) => {
+      // In order, so a file's start is always handled before its chunks.
+      inbox = inbox.then(async () => {
+        if (!allowed(this, this.peers.get(peerId))) return;
+        await this.handleIncoming(await this.peers.get(peerId).kem.open(payload), peerId);
+      }).catch(e => Logger.warn('msg', `Session decrypt failed: ${e.message}`));
     });
     getCtrl(async (payload, peerId) => {
       try {
         if (payload.d) payload = await this.peers.get(peerId).kem.open(payload);
         payload = await cryptoClient.decrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, payload.iv, payload.data);
       } catch(e){ return Logger.warn('ctrl', `Rejected control message: ${e.message}`); }
-      if (!this.rateLimiter.check(peerId)) return;
+      if (!(payload.t === 'typing' ? this.typingLimiter : this.rateLimiter).check(peerId)) return;
       await this.handleControl(payload, peerId);
     });
 
@@ -427,6 +452,7 @@ class Room {
       Logger.warn('conn', `Peer desconectado: ${peerId.slice(0,8)}`);
       this.peers.delete(peerId);
       this.netStats.delete(peerId);
+      this.fileReceiver.forget(peerId);
       UI.updateRoomStatus(this);
       UI.renderMessages();
       if (state.settings.notifications && document.hidden && Notification.permission === 'granted'){
@@ -514,7 +540,7 @@ class Room {
     } else if (payload.t === 'typing'){
       const el = document.getElementById('typing');
       if (el){
-        const nick = payload.nickname || peer.nickname || peerId.slice(0,6);
+        const nick = peer.nickname || peerId.slice(0,6);
         el.textContent = t('is_typing', { name: nick });
         clearTimeout(this.typingTimeout);
         this.typingTimeout = setTimeout(() => { el.textContent=''; }, 3000);
@@ -537,6 +563,12 @@ class Room {
       Logger.warn('msg', `No se pudo descifrar de ${peerId.slice(0,6)}: ${e.message}`);
       return;
     }
+    const chunk = env.t === 'file-chunk' && this.fileReceiver.chunk(env.id, env.index, env.data, peerId);
+    if (chunk) return;
+    if (!this.rateLimiter.check(peerId)){ Logger.warn('msg', `Rate limit para ${peerId.slice(0,6)}`); return; }
+    // A repeated id would overwrite a stored message.
+    if (['text','file-start','file-end'].includes(env.t) && (!isStr(env.id, 64) || this.messages.some(m => m.id === env.id))) return;
+    const ts = Number.isFinite(env.ts) ? env.ts : Date.now();
     const peer = this.peers.get(peerId) || {};
     const nickname = peer.nickname || cleanName(env.nickname) || peerId.slice(0,6);
     // Guardar el nickname en el peer si aún no lo teníamos (fix del "typing")
@@ -546,7 +578,8 @@ class Room {
     }
 
     if (env.t === 'text'){
-      const msg = { id: env.id, peerId, nickname, signed: peer.signed, text: env.text, type:'text', ts: env.ts,
+      if (!isStr(env.text, MAX_TEXT)) return;
+      const msg = { id: env.id, peerId, nickname, signed: peer.signed, text: env.text, type:'text', ts,
         status:'delivered', encrypted: !!this.password, self:false };
       this.messages.push(msg);
       await this.persistMessage(msg);
@@ -554,12 +587,10 @@ class Room {
       UI.renderMessages();
       this.notify(nickname, env.text);
     } else if (env.t === 'file-start'){
-      this.fileReceiver.start(env.id, env.meta);
+      if (!this.fileReceiver.start(env.id, env.meta, peerId)) return Logger.warn('file', 'Archivo rechazado');
       Logger.info('file', `Recibiendo ${env.meta.name} (${fmtBytes(env.meta.size)})`);
-    } else if (env.t === 'file-chunk'){
-      this.fileReceiver.chunk(env.id, env.index, env.data);
     } else if (env.t === 'file-end'){
-      const result = this.fileReceiver.end(env.id);
+      const result = this.fileReceiver.end(env.id, peerId);
       if (result){
         let url = null;
         if (state.settings.saveFiles){
@@ -567,7 +598,7 @@ class Room {
         }
         const fileMeta = { name: result.name, size: result.size, mime: result.mime, url,
           isImage: result.mime.startsWith('image/'), isVideo: result.mime.startsWith('video/') };
-        const msg = { id: env.id, peerId, nickname, signed: peer.signed, type:'file', ts: env.ts,
+        const msg = { id: env.id, peerId, nickname, signed: peer.signed, type:'file', ts,
           status:'delivered', encrypted: !!this.password, self:false, file: fileMeta };
         this.messages.push(msg);
         await this.persistMessage(msg);
@@ -596,6 +627,7 @@ class Room {
 
   async sendFile(file){
     if (!this.hasRecipient()){ Logger.warn('file','Sin peers'); return; }
+    if (file.size > MAX_FILE){ alert(`Files up to ${fmtBytes(MAX_FILE)} can be sent.`); return; }
     const id = crypto.randomUUID();
     const meta = { name: file.name, size: file.size, mime: file.type || 'application/octet-stream' };
     Logger.info('file', `Enviando ${meta.name} (${fmtBytes(meta.size)})`);
@@ -635,7 +667,7 @@ class Room {
     if (!state.settings.notifications) return;
     if (!document.hidden) return;
     if (Notification.permission === 'granted'){
-      new Notification(`💬 ${title}`, { body: body.slice(0,120), tag: this.id });
+      new Notification(`${title}`, { body: body.slice(0,120), tag: this.id });
     }
     if (state.settings.sound){
       try {
@@ -882,8 +914,8 @@ const UI = {
     d.dataset.id = m.id;
     d.className = 'msg ' + (m.self ? 'self' : 'other');
     const time = new Date(m.ts).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
-    const lock = m.encrypted ? '<span class="lock" title="E2EE">🔒</span>' : '<span class="lock" title="DTLS">🛡️</span>';
-    const status = m.self && m.status ? `<span class="status">${m.status==='delivered'?'✓✓':m.status==='sent'?'✓':'⏳'}</span>` : '';
+    const lock = m.encrypted ? '<span class="lock ic ic-lock" title="E2EE"></span>' : '<span class="lock ic ic-shield" title="DTLS"></span>';
+    const status = m.self && m.status ? `<span class="status">${m.status==='delivered'?'✓✓':m.status==='sent'?'✓':'<span class="ic ic-clock" aria-hidden="true"></span>'}</span>` : '';
 
     let whoHtml;
     if (m.self){
@@ -899,13 +931,13 @@ const UI = {
       d.innerHTML = meta + `<span>${linkify(m.text)}</span>`;
     } else if (m.type === 'file'){
       if (m.file?.omitted){
-        d.innerHTML = meta + `<span class="file-omitted">📎 ${escapeHtml(m.file.name)}</span>`;
+        d.innerHTML = meta + `<span class="file-omitted"><span class="ic ic-clip" aria-hidden="true"></span> ${escapeHtml(m.file.name)}</span>`;
       } else {
         let media = '';
         if (m.file.isImage && m.file.url) media = `<img src="${m.file.url}" alt="${escapeHtml(m.file.name)}">`;
         else if (m.file.isVideo && m.file.url) media = `<video controls src="${m.file.url}"></video>`;
         const dl = m.file.url ? `<a href="${m.file.url}" download="${escapeHtml(m.file.name)}"><button>↓</button></a>` : '';
-        d.innerHTML = meta + `<div class="file"><span>📎</span><span style="flex:1">${escapeHtml(m.file.name)}<br><small>${fmtBytes(m.file.size)}</small></span>${dl}</div>` + media;
+        d.innerHTML = meta + `<div class="file"><span><span class="ic ic-clip" aria-hidden="true"></span></span><span style="flex:1">${escapeHtml(m.file.name)}<br><small>${fmtBytes(m.file.size)}</small></span>${dl}</div>` + media;
       }
     } else if (m.type === 'system'){
       d.className = 'msg system';
@@ -915,9 +947,9 @@ const UI = {
     // Acciones de borrado (ocultas hasta que el mensaje esté seleccionado)
     const actions = document.createElement('div');
     actions.className = 'msg-actions';
-    let actionsHtml = `<button data-del-local="1" title="${t('delete_local')}">🗑</button>`;
+    let actionsHtml = `<button data-del-local="1" title="${t('delete_local')}"><span class="ic ic-trash" aria-hidden="true"></span></button>`;
     if (m.self){
-      actionsHtml += `<button data-del-remote="1" title="${t('delete_both')}">🗑↗</button>`;
+      actionsHtml += `<button data-del-remote="1" title="${t('delete_both')}"><span class="ic ic-trash-all" aria-hidden="true"></span></button>`;
     }
     actions.innerHTML = actionsHtml;
     const localBtn = actions.querySelector('[data-del-local]');
@@ -983,7 +1015,7 @@ const UI = {
       pills.push(`<span class="pill" data-peer="${id}">${escapeHtml(p.nickname || id.slice(0,6))}${ver}${ip}${relay}</span>`);
     }
     if (r.showNoPeerHint && peers.length === 0){
-      pills.push(`<span class="pill warn static">⚠️ ${t('without_peers')}</span>`);
+      pills.push(`<span class="pill warn static">${t('without_peers')}</span>`);
     }
     el.innerHTML = pills.join(' ');
     el.querySelectorAll('[data-peer]').forEach(pill => {
@@ -1020,9 +1052,9 @@ const UI = {
     menu.style.left = Math.min(evt.clientX, window.innerWidth-200) + 'px';
     menu.style.top = Math.min(evt.clientY, window.innerHeight-180) + 'px';
     menu.innerHTML = `
-      <button id="pmSas">🔐 ${t('view_sas')}</button>
-      <button id="pmSave">💾 ${t('save_contact')}</button>
-      <button id="pmCopyId">📋 ${t('copy_peer_id')}</button>`;
+      <button id="pmSas">${t('view_sas')}</button>
+      <button id="pmSave">${t('save_contact')}</button>
+      <button id="pmCopyId">${t('copy_peer_id')}</button>`;
     document.body.appendChild(menu);
     const close = () => menu.remove();
     document.getElementById('pmSas').onclick = () => { close(); UI.renderSAS(peerId); document.getElementById('sasDialog').showModal(); };
@@ -1058,20 +1090,30 @@ const UI = {
     if (p.signed && trusted().includes(p.signed)){
       const b = Object.assign(document.createElement('button'), { textContent: 'Stop trusting this identity' });
       menu.appendChild(b);
-      b.onclick = () => { close();
-        localStorage.setItem('kc-trusted', JSON.stringify(trusted().filter(f => f !== p.signed)));
-        const all = Object.entries(pins()).map(([n, fps]) => [n, fps.filter(f => f !== p.signed)]).filter(([, fps]) => fps.length);
-        localStorage.setItem('kc-pins', JSON.stringify(Object.fromEntries(all)));
-        UI.updateRoomStatus(r); UI.renderMessages(); };
+      b.onclick = () => { close(); untrust(p.signed); UI.updateRoomStatus(r); UI.renderMessages(); UI.renderContacts(); };
     }
     adminMenu(r, peerId, menu, close);
     document.getElementById('pmCopyId').onclick = () => { navigator.clipboard.writeText(peerId); close(); };
     setTimeout(() => document.addEventListener('click', close, { once:true }), 50);
   },
 
+  renderTrusted(){
+    const el = document.getElementById('trustedList');
+    const names = fp => Object.entries(pins()).filter(([, fps]) => fps.includes(fp)).map(([n]) => n).join(', ');
+    el.innerHTML = trusted().map(fp => `<div class="list-item"><div class="info"><div class="name">${escapeHtml(names(fp) || fp.slice(0,8))}</div>
+      <div class="sub">${escapeHtml(fp)}</div></div><button class="btn sec sm" data-untrust="${escapeHtml(fp)}">${t('untrust')}</button></div>`).join('')
+      || `<p class="hint">${t('no_trusted')}</p>`;
+    el.querySelectorAll('[data-untrust]').forEach(b => b.onclick = () => {
+      if (!confirm(t('untrust') + ': ' + b.dataset.untrust + '?')) return;
+      untrust(b.dataset.untrust);
+      UI.renderTrusted(); UI.updateRoomStatus(UI.activeRoom()); UI.renderMessages();
+    });
+  },
+
   renderContacts(){
+    this.renderTrusted();
     const el = document.getElementById('contactsList');
-    if (!state.contacts.length){ el.innerHTML = `<p class="hint">${t('contacts_hint')}</p>`; return; }
+    if (!state.contacts.length){ el.innerHTML = ''; return; }
     el.innerHTML = state.contacts.map(c => `
       <div class="list-item">
         <div class="info">
@@ -1219,13 +1261,14 @@ function applyTranslations(){
   if (typeof UI !== 'undefined' && UI.renderTabs){
     try {
       UI.renderTabs();
+      UI.renderContacts();
       UI.updateRoomStatus(UI.activeRoom());
       UI.renderMessages();
       UI.renderStats();
       UI.renderStorage();
       const pinStatus = document.getElementById('pinStatus');
       if (pinStatus) {
-        pinStatus.textContent = state.settings.pinEnabled ? '✅ ' + t('pin_lock') : '—';
+        pinStatus.textContent = state.settings.pinEnabled ? '✓ ' + t('pin_lock') : '—';
       }
     } catch(e){ /* UI aún no lista, se aplicará al inicializar */ }
   }
@@ -1251,12 +1294,15 @@ async function clearPin(){
 }
 function showLock(){
   state.locked = true;
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  for (const id of ['app','drawer','joinBar']){ const el = document.getElementById(id); if (el) el.inert = true; }
   document.getElementById('lockScreen').hidden = false;
   document.getElementById('lockInput').value = '';
   document.getElementById('lockInput').focus();
 }
 function hideLock(){
   state.locked = false;
+  for (const id of ['app','drawer','joinBar']){ const el = document.getElementById(id); if (el) el.inert = false; }
   document.getElementById('lockScreen').hidden = true;
 }
 async function tryUnlock(){
@@ -1534,7 +1580,7 @@ async function init(){
 
   const refreshPinUI = () => {
     const el = document.getElementById('pinStatus');
-    el.textContent = state.settings.pinEnabled ? '✅ ' + t('pin_lock') : '—';
+    el.textContent = state.settings.pinEnabled ? '✓ ' + t('pin_lock') : '—';
     document.getElementById('btnPinSet').hidden = state.settings.pinEnabled;
     document.getElementById('btnPinChange').hidden = !state.settings.pinEnabled;
     document.getElementById('btnPinDisable').hidden = !state.settings.pinEnabled;
@@ -1594,6 +1640,7 @@ async function init(){
   const dlg = document.getElementById('newChatDialog');
   const form = document.getElementById('newChatForm');
   const openNew = () => {
+    if (state.locked) return;
     form.reset();
     form.nickname.value = state.settings.nickname || '';
     form.room.value = 'sala-' + Math.random().toString(36).slice(2,8);
@@ -1624,7 +1671,9 @@ async function init(){
     input.style.height = Math.min(input.scrollHeight, 120) + 'px';
     const r = UI.activeRoom(); if (!r) return;
     // FIX: enviar nickname en el typing
-    try { r.sendCtrl({ t:'typing', nickname: r.nickname }); } catch{}
+    if (Date.now() - r.lastTyping < 2000) return;
+    r.lastTyping = Date.now();
+    r.sendCtrl({ t:'typing' });
   };
   input.onkeydown = e => {
     if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); composer.requestSubmit(); }

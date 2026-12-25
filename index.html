@@ -187,14 +187,14 @@ outline:none;width:220px}
 <body>
 <div id="app">
   <header>
-    <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
+    <button class="icon-btn" id="menuBtn" aria-label="Menu"><span class="ic ic-menu" aria-hidden="true"></span></button>
     <div id="tabs"></div>
-    <button class="icon-btn" id="newChatBtn" aria-label="New">＋</button>
+    <button class="icon-btn" id="newChatBtn" aria-label="New"><span class="ic ic-plus" aria-hidden="true"></span></button>
   </header>
   <div id="title"></div>
   <div id="chatArea">
     <div id="empty">
-      <div style="font-size:2.6em">🔒</div>
+      <div><span class="ic ic-lock" aria-hidden="true"></span></div>
       <div data-i18n="no_chats">Sin chats abiertos</div>
       <button class="btn" id="emptyNew" data-i18n="create_chat">Crear chat</button>
     </div>
@@ -204,9 +204,9 @@ outline:none;width:220px}
   </div>
   <div id="statusBar"></div>
   <form id="composer" hidden>
-    <button type="button" id="attach" aria-label="Attach">📎</button>
+    <button type="button" id="attach" aria-label="Attach"><span class="ic ic-clip" aria-hidden="true"></span></button>
     <textarea id="input" rows="1" data-i18n-ph="type_message"></textarea>
-    <button type="submit" id="send" aria-label="Send">➤</button>
+    <button type="submit" id="send" aria-label="Send"><span class="ic ic-send" aria-hidden="true"></span></button>
   </form>
 </div>
 
@@ -235,6 +235,8 @@ outline:none;width:220px}
     <section class="panel" data-panel="contacts">
       <p class="hint" data-i18n="contacts_hint"></p>
       <div id="contactsList" class="list"></div>
+      <h4 style="margin:14px 0 8px;font-size:.87em" data-i18n="trusted_ids"></h4>
+      <div id="trustedList" class="list"></div>
       <hr style="border-color:var(--border);margin:14px 0">
       <h4 style="margin:0 0 8px;font-size:.87em" data-i18n="add_manual"></h4>
       <div class="field"><label data-i18n="room_name_short"></label><input id="contactRoom" maxlength="64"></div>

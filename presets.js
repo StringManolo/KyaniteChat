@@ -45,7 +45,7 @@ export function askLevel(){
       const b = el('button'); b.className = 'kc-card'; b.append(el('strong', title), el('div', text));
       b.onclick = () => d.close(value); d.append(b);
     };
-    option('fast', 'Fast (most compatible)', '⚠️ Anyone in the room can see your IP address.');
+    option('fast', 'Fast (most compatible)', 'Anyone in the room can see your IP address.');
     option('balanced', 'Private', 'Members do not see your IP. The signaling and relay servers do.');
     option('max', PRESETS.max.name, 'Hides your IP with Tor. Does not connect without it.');
     option('', 'Cancel', 'Stay disconnected.');
@@ -86,6 +86,7 @@ section('Identity', [
   'Trusting an identity also remembers its nickname. Anyone else using that name is marked unverified.',
   'In a participant’s menu you can allow only trusted identities in a room. You then neither send to nor read from anyone else there. Each person sets this for themselves.',
   'Kyanite-Dev is genuine only with a ★. Look-alike letters can imitate any name, so trust the mark, not the name.',
+  'The Contacts tab lists the identities you trust. You can stop trusting one there, even if that person is offline.',
   'Stopping signing, or losing this device’s data, deletes your identity for good. Create a new one and ask contacts to trust it again.'
 ]);
 section('Admins', [
@@ -119,7 +120,7 @@ const signing = el('button', localStorage.getItem('kc-identity') ? 'Stop signing
 const actions = el('div'); actions.className = 'kc-actions';
 for (const b of [master, signing, mine, remember, close]){ b.className = 'kc-btn'; actions.append(b); }
 dlg.append(actions);
-const open = el('button', '🛡'); open.className = 'icon-btn'; open.title = open.ariaLabel = 'Security: ' + preset.name;
+const open = el('button'); open.className = 'icon-btn'; open.id = 'securityBtn'; open.innerHTML = '<span class="ic ic-shield" aria-hidden="true"></span>'; open.title = open.ariaLabel = 'Security: ' + preset.name;
 open.onclick = () => dlg.showModal();
 document.querySelector('header').insertBefore(open, document.getElementById('newChatBtn'));
 document.body.append(dlg);
