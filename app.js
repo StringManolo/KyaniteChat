@@ -214,12 +214,35 @@ class FileReceiver {
 
 /* ============ ROOM ============ */
 const trusted = () => JSON.parse(localStorage.getItem('kc-trusted') || '[]');
+// Fingerprint(s) of the official Kyanite-Dev identity. Public value: replace it if the identity is lost.
+const OFFICIAL = [];
+const cleanName = s => String(s || '').replace(/[✓✔✅☑🔑★⭐⚠]/gu, '').slice(0,32);
+const norm = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const pins = () => JSON.parse(localStorage.getItem('kc-pins') || '{}');
+function nameMark(name, fp){
+  const n = norm(name), p = pins();
+  if (n === 'kyanitedev') return OFFICIAL.includes(fp) ? '★ ' : '⚠️ unverified ';
+  return Object.hasOwn(p, n) && !p[n].includes(fp) ? '⚠️ unverified ' : '';
+}
+const allowed = (room, peer) => !room.only || !!peer?.signed && (trusted().includes(peer.signed) || OFFICIAL.includes(peer.signed));
 async function identity(){
   const v = JSON.parse(localStorage.getItem('kc-identity') || 'null');
   return v && reveal(v);
 }
 addEventListener('click', async e => {
   if (e.target.id === 'kcMaster') await setMasterPassword();
+  if (e.target.id === 'kcRemember'){
+    const on = localStorage.getItem('kc-remember') === '1';
+    if (!on && !confirm('Room keys will stay on this device, unencrypted unless you set a master password. Continue?')) return;
+    if (on) localStorage.removeItem('kc-remember'); else localStorage.setItem('kc-remember', '1');
+    for (const r of state.rooms.values()) await r.persistRoom();
+    e.target.textContent = on ? 'Remember Max Security rooms (for background)' : 'Forget Max Security room keys';
+  }
+  if (e.target.id === 'kcMine'){
+    const s = await identity();
+    if (!s) alert('Turn on signing first.');
+    else prompt('Your identity fingerprint', await verify(sign(s, 'fp'), 'fp'));
+  }
   if (e.target.id === 'kcSign'){
     if (localStorage.getItem('kc-identity')) localStorage.removeItem('kc-identity');
     else localStorage.setItem('kc-identity', JSON.stringify(await protect(newSeeds())));
@@ -233,6 +256,7 @@ class Room {
     this.trysteroRoom = null;
     this.sendRaw = null; this.sendCtrl = null;
     this.level = Object.hasOwn(PRESETS, opts.level) ? opts.level : preset.id;
+    this.only = !!opts.only;
     this.peers = new Map();
     this.messages = [];
     this.unread = 0;
@@ -275,10 +299,11 @@ class Room {
   }
   async persistRoom(){
     try {
+      const keep = state.settings.savePasswords && (PRESETS[this.level].save || localStorage.getItem('kc-remember') === '1');
       await db.put('rooms', {
         id: this.id, name: this.name,
-        level: this.level,
-        password: PRESETS[this.level].save && state.settings.savePasswords ? this.password : '',
+        level: this.level, only: this.only,
+        password: keep ? this.password : '', locked: !!this.password && !keep,
         nickname: this.nickname, strategy: this.strategy, createdAt: this.createdAt
       });
     } catch(e){ Logger.warn('db', 'Error persistiendo sala', e.message); }
@@ -338,13 +363,16 @@ class Room {
 
     const [sendMsg, getMsg] = this.trysteroRoom.makeAction('msg');
     const [sendCtrl, getCtrl] = this.trysteroRoom.makeAction('ctrl');
-    this.sendRaw = p => Promise.all([...this.peers].filter(([,v]) => v.kem).map(([id,v]) => v.kem.seal(p, box => sendMsg(box, id))));
+    this.sendRaw = p => Promise.all([...this.peers].filter(([,v]) => v.kem && allowed(this, v)).map(([id,v]) => v.kem.seal(p, box => sendMsg(box, id))));
     // Every control message gets the room cascade; after the handshake, the session cascade too.
     const early = ['hello','ct','commit','reveal'];
     let order = Promise.resolve();
-    this.sendCtrl = (p, to) => order = order.then(async () => {
+    this.sendCtrl = (p, to) => to === undefined
+      ? Promise.all([...this.peers.keys()].map(id => this.sendCtrl(p, id)))
+      : order = order.then(async () => {
       const box = await cryptoClient.encrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, p);
       const kem = this.peers.get(to)?.kem;
+        if (!early.includes(p.t) && !['id','nick'].includes(p.t) && !allowed(this, this.peers.get(to))) return;
       if (early.includes(p.t) || !kem) return early.includes(p.t) && sendCtrl(box, to);
       kem.seal(box, b => sendCtrl(b, to));
     }).catch(e => Logger.warn('ctrl', e.message));
@@ -353,6 +381,7 @@ class Room {
       if (!this.rateLimiter.check(peerId)){
         Logger.warn('msg', `Rate limit para ${peerId.slice(0,6)}`); return;
       }
+      if (!allowed(this, this.peers.get(peerId))) return;
       try { await this.handleIncoming(await this.peers.get(peerId).kem.open(payload), peerId); }
       catch(e){ Logger.warn('msg', `Session decrypt failed: ${e.message}`); }
     });
@@ -416,8 +445,9 @@ class Room {
   }
   clearPeerWarn(){ clearTimeout(this.peerWarnTimer); this.peerWarnTimer = null; this.showNoPeerHint = false; }
 
+  hasRecipient(){ return [...this.peers.values()].some(p => allowed(this, p)); }
   async flushPending(){
-    if (!this.peers.size) return;
+    if (!this.hasRecipient()) return;
     const pending = this.messages.filter(m => m.status === 'pending' && m.self);
     for (const m of pending){
       try { await this.resendMessage(m); Logger.info('msg', `Reenviado ${m.id.slice(0,8)}`); }
@@ -436,8 +466,9 @@ class Room {
 
   async handleControl(payload, peerId){
     const peer = this.peers.get(peerId) || {};
+    if (!['hello','ct','commit','reveal','id','nick'].includes(payload.t) && !allowed(this, peer)) return;
     if (payload.t === 'id' && peer.kem){
-      try { peer.signed = await verify(payload, await peer.kem.ready + '|' + peerId); UI.updateRoomStatus(this); }
+      try { peer.signed = await verify(payload, await peer.kem.ready + '|' + peerId); UI.updateRoomStatus(this); UI.renderMessages(); this.flushPending(); }
       catch(e){ Logger.warn('id', `Signature rejected: ${e.message}`); }
     } else if (payload.t === 'dm'){
       const who = peer.nickname || peerId.slice(0,6);
@@ -460,7 +491,7 @@ class Room {
       this.peers.set(peerId, peer);
       UI.updateRoomStatus(this);
     } else if (payload.t === 'nick'){
-      peer.nickname = String(payload.nickname || '').replace(/[✓✔✅☑🔑]/gu, '').slice(0,32) || peerId.slice(0,6);
+      peer.nickname = cleanName(payload.nickname) || peerId.slice(0,6);
       this.peers.set(peerId, peer);
       UI.updateRoomStatus(this);
       UI.renderMessages();
@@ -480,6 +511,7 @@ class Room {
         this.typingTimeout = setTimeout(() => { el.textContent=''; }, 3000);
       }
     } else if (payload.t === 'delete'){
+      if (!this.messages.some(m => m.id === payload.id && !m.self && m.peerId === peerId)) return;
       await this.deleteMessage(payload.id, false);
       Logger.info('msg', `Borrado remoto de ${payload.id.slice(0,8)}`);
     }
@@ -497,15 +529,15 @@ class Room {
       return;
     }
     const peer = this.peers.get(peerId) || {};
-    const nickname = peer.nickname || env.nickname || peerId.slice(0,6);
+    const nickname = peer.nickname || cleanName(env.nickname) || peerId.slice(0,6);
     // Guardar el nickname en el peer si aún no lo teníamos (fix del "typing")
     if (!peer.nickname && env.nickname){
-      peer.nickname = String(env.nickname || '').replace(/[✓✔✅☑🔑]/gu, '').slice(0,32) || peerId.slice(0,6);
+      peer.nickname = cleanName(env.nickname) || peerId.slice(0,6);
       this.peers.set(peerId, peer);
     }
 
     if (env.t === 'text'){
-      const msg = { id: env.id, peerId, nickname, text: env.text, type:'text', ts: env.ts,
+      const msg = { id: env.id, peerId, nickname, signed: peer.signed, text: env.text, type:'text', ts: env.ts,
         status:'delivered', encrypted: !!this.password, self:false };
       this.messages.push(msg);
       await this.persistMessage(msg);
@@ -526,7 +558,7 @@ class Room {
         }
         const fileMeta = { name: result.name, size: result.size, mime: result.mime, url,
           isImage: result.mime.startsWith('image/'), isVideo: result.mime.startsWith('video/') };
-        const msg = { id: env.id, peerId, nickname, type:'file', ts: env.ts,
+        const msg = { id: env.id, peerId, nickname, signed: peer.signed, type:'file', ts: env.ts,
           status:'delivered', encrypted: !!this.password, self:false, file: fileMeta };
         this.messages.push(msg);
         await this.persistMessage(msg);
@@ -539,12 +571,12 @@ class Room {
 
   async sendMessage(text){
     const msg = { id: crypto.randomUUID(), self:true, type:'text', text,
-      ts: Date.now(), status: this.peers.size ? 'sent' : 'pending',
+      ts: Date.now(), status: this.hasRecipient() ? 'sent' : 'pending',
       encrypted: !!this.password, nickname: this.nickname };
     this.messages.push(msg);
     await this.persistMessage(msg);
     UI.renderMessages();
-    if (!this.peers.size) return msg;
+    if (!this.hasRecipient()) return msg;
     const payload = await cryptoClient.encrypt(
       this.id, this.password || '', 'p2p-chat-v1:'+this.name,
       { t:'text', id: msg.id, text: msg.text, ts: msg.ts, nickname: this.nickname }
@@ -554,7 +586,7 @@ class Room {
   }
 
   async sendFile(file){
-    if (!this.peers.size){ Logger.warn('file','Sin peers'); return; }
+    if (!this.hasRecipient()){ Logger.warn('file','Sin peers'); return; }
     const id = crypto.randomUUID();
     const meta = { name: file.name, size: file.size, mime: file.type || 'application/octet-stream' };
     Logger.info('file', `Enviando ${meta.name} (${fmtBytes(meta.size)})`);
@@ -831,7 +863,7 @@ const UI = {
       whoHtml = escapeHtml(m.nickname || t('your_name'));
     } else {
       const nick = m.nickname || (m.peerId||'').slice(0,6);
-      whoHtml = `<span class="peer-name" data-peer="${escapeHtml(m.peerId||'')}">${escapeHtml(nick)}</span>`;
+      whoHtml = nameMark(nick, m.signed || r.peers.get(m.peerId)?.signed) + `<span class="peer-name" data-peer="${escapeHtml(m.peerId||'')}">${escapeHtml(nick)}</span>`;
     }
     d.dataset.initial = (m.nickname || m.peerId || '?').charAt(0).toUpperCase();
     const meta = `<span class="meta">${lock}<span>${whoHtml}</span><span>·</span><span>${time}</span>${status}</span>`;
@@ -919,7 +951,7 @@ const UI = {
     for (const [id, p] of peers){
       const ip = p.remoteIp ? ` · ${p.remoteIp}` : '';
       const relay = p.relay ? ' · relay' : '';
-      const ver = (p.verified ? ' ✓' : '') + (p.signed
+      const ver = ' ' + nameMark(p.nickname, p.signed) + (p.verified ? ' ✓' : '') + (p.signed
         ? ` <b title="${trusted().includes(p.signed) ? 'Identity you trust' : 'Signed, not yet trusted by you'}">${trusted().includes(p.signed) ? '✅' : '🔑'} ${p.signed.slice(0,8)}</b>` : '');
       pills.push(`<span class="pill" data-peer="${id}">${escapeHtml(p.nickname || id.slice(0,6))}${ver}${ip}${relay}</span>`);
     }
@@ -988,8 +1020,14 @@ const UI = {
       const b = Object.assign(document.createElement('button'), { textContent: 'Trust this identity' });
       menu.appendChild(b);
       b.onclick = () => { close(); if (confirm(`Only continue if ${p.signed} matches what they told you over another channel.`)){
-        localStorage.setItem('kc-trusted', JSON.stringify([...trusted(), p.signed])); UI.updateRoomStatus(r); } };
+        localStorage.setItem('kc-trusted', JSON.stringify([...trusted(), p.signed]));
+        const all = pins(), n = norm(p.nickname);
+        if (n) localStorage.setItem('kc-pins', JSON.stringify({ ...all, [n]: [...(Object.hasOwn(all, n) ? all[n] : []), p.signed] }));
+        UI.updateRoomStatus(r); UI.renderMessages(); r.flushPending(); } };
     }
+    const only = Object.assign(document.createElement('button'), { textContent: r.only ? 'Allow everyone in this room' : 'Only trusted identities in this room' });
+    menu.appendChild(only);
+    only.onclick = async () => { close(); r.only = !r.only; await r.persistRoom(); r.flushPending(); };
     document.getElementById('pmCopyId').onclick = () => { navigator.clipboard.writeText(peerId); close(); };
     setTimeout(() => document.addEventListener('click', close, { once:true }), 50);
   },
@@ -1273,8 +1311,10 @@ async function restoreSavedRooms(){
   if (!saved.length) return;
   Logger.info('app', `Restaurando ${saved.length} sala(s)`);
   for (const s of saved){
+    // Without its key this would silently join the public room of the same name.
+    if (s.locked || (s.locked === undefined && !s.password && !PRESETS[s.level]?.save)) continue;
     try {
-      const r = new Room(s.id, s.name, s.password || '', s.nickname, { strategy: s.strategy, createdAt: s.createdAt, level: s.level });
+      const r = new Room(s.id, s.name, s.password || '', s.nickname, { strategy: s.strategy, createdAt: s.createdAt, level: s.level, only: s.only });
       await r.init();
       state.rooms.set(s.id, r);
     } catch(e){ Logger.warn('app', `Fallo restaurando "${s.name}"`, e.message); }

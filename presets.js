@@ -41,19 +41,55 @@ for (const [key, p] of Object.entries(PRESETS)){
   b.onclick = () => { try { localStorage.setItem('kc-preset', key); } catch {} location.reload(); };
   dlg.append(b);
 }
-dlg.append(el('h3', 'Using the chat safely'));
-const list = el('ul');
-for (const t of [
-  'Open Kyanite Chat from its Kyanite launcher. It sends the traffic through Tor.',
-  'Create rooms with “Generate password and invitation” and send the link over a private channel.',
+const section = (title, items) => {
+  const d = el('details'), ul = el('ul');
+  d.append(el('summary', title, 'cursor:pointer;margin:8px 0;font-weight:bold'), ul);
+  for (const t of items) ul.append(el('li', t));
+  dlg.append(d);
+};
+dlg.append(el('h3', 'Guide'));
+section('Start safely', [
+  'Create a room with “Generate password and invitation” and send the link over a private channel. Anyone with the link can join.',
   'Compare the verification code by voice or in person before sharing anything sensitive.',
-  'The Kyanite and Support rooms are public. Never post secrets there.',
-  'The chat cannot protect a compromised device, or stop a member from copying what you write.'
-]) list.append(el('li', t));
+  'The Kyanite and Support rooms are public. Never post secrets there.'
+]);
+section('Tor and your IP address', [
+  'Max Security only connects if an onion address is reachable. The other levels work without Tor.',
+  'The web page cannot start Tor or choose a proxy. The Kyanite Desktop launcher does it; elsewhere, set up Tor in your system or browser. Tor Browser blocks the WebRTC this chat needs.',
+  'Without Tor, the signaling and relay servers can see your IP address. With or without it, they can see timing and traffic size.',
+  'These are free public servers. They can fail or disappear.'
+]);
+section('Identity', [
+  'Signing is optional. Without it you stay anonymous.',
+  'A key symbol means signed but unknown to you. A check means you chose to trust that identity. Confirm the fingerprint over another channel first.',
+  'A nickname proves nothing: anyone can copy it.',
+  'Trusting an identity also remembers its nickname. Anyone else using that name is marked unverified.',
+  'In a participant’s menu you can allow only trusted identities in a room. You then neither send to nor read from anyone else there. Each person sets this for themselves.',
+  'Kyanite-Dev is genuine only with a ★. Look-alike letters can imitate any name, so trust the mark, not the name.',
+  'Stopping signing, or losing this device’s data, deletes your identity for good. Create a new one and ask contacts to trust it again.'
+]);
+section('What is stored on this device', [
+  'A master password (12+ characters) encrypts saved rooms, contacts and messages. There is no recovery.',
+  'Set it before you turn on signing, or your signing keys stay unencrypted.',
+  'Max Security does not save room keys unless you choose to remember them. After a restart, join again with your invitation.',
+  '“Delete for everyone” asks others to delete your own message. It works while you have not restarted, and cannot stop copies.'
+]);
+section('Background (Kyanite Desktop)', [
+  'Run: kyanite-chat --background on (or off). It starts when you close the chat.',
+  'For Max Security rooms, also choose “Remember Max Security rooms”.',
+  'It receives messages but shows no notifications, and does not work with a master password yet.'
+]);
+section('Limits', [
+  'Nothing here protects a compromised device, or stops a member from copying what you write.',
+  'The web version loads its code from GitHub Pages: whoever controls that account can change it.',
+  'This app has not been independently audited.'
+]);
 const close = el('button', 'Close'); close.onclick = () => dlg.close();
 const master = el('button', 'Set a master password'); master.id = 'kcMaster';
+const mine = el('button', 'Show my fingerprint'); mine.id = 'kcMine';
+const remember = el('button', localStorage.getItem('kc-remember') === '1' ? 'Forget Max Security room keys' : 'Remember Max Security rooms (for background)'); remember.id = 'kcRemember';
 const signing = el('button', localStorage.getItem('kc-identity') ? 'Stop signing (deletes your identity)' : 'Sign my messages (optional identity)'); signing.id = 'kcSign';
-dlg.append(list, master, signing, close);
+dlg.append(master, signing, mine, remember, close);
 const open = el('button', 'Security: ' + preset.name, 'position:fixed;right:12px;top:10px;z-index:20;padding:6px 10px;border-radius:6px;cursor:pointer');
 open.onclick = () => dlg.showModal();
 document.body.append(open, dlg);
