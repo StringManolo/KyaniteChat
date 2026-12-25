@@ -42,6 +42,9 @@
 ## Modo onion (nivel «Max Security», sin TURN)
 - [x] Comprobado: en Kyanite un Tor propio publica un servicio onion accesible
 - [ ] `kyanite-onion` (Rust, en KyaniteDesktop): Tor propio, solo transporta bytes cifrados, sirve la app en 127.0.0.1. Usa 9050 si está libre. No tocar KyaniteAndroid para esto
+  - [x] Primer paso: `src/bin/kyanite-onion.rs` (Tor propio, API local con token, entrega de bytes entre dos onion). Probado con SOCKS simulado; Tor arranca y crea la dirección. Sin probar a través de la red Tor
+  - [ ] Transporte en la app que use esa API (autenticando cada mensaje: el remitente solo es declarado)
+  - [ ] Compilarlo en CI, empaquetarlo y lanzarlo desde Kyanite Desktop
 - [ ] Chat entre dos; después grupos en malla
 - [ ] Direcciones por sala que sobrevivan a reinicios; invitación con varios miembros
 - [ ] Al existir, el nivel actual sigue como «Max Security (with TURN)»
