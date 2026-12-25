@@ -1,6 +1,6 @@
 {
-  "name": "Chat P2P",
-  "short_name": "ChatP2P",
+  "name": "Kyanite Chat",
+  "short_name": "Kyanite",
   "description": "Chat cifrado de extremo a extremo sin backend",
   "start_url": "./",
   "scope": "./",

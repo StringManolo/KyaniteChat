@@ -1055,6 +1055,15 @@ const UI = {
     const only = Object.assign(document.createElement('button'), { textContent: r.only ? 'Allow everyone in this room' : 'Only trusted identities in this room' });
     menu.appendChild(only);
     only.onclick = async () => { close(); r.only = !r.only; await r.persistRoom(); r.flushPending(); };
+    if (p.signed && trusted().includes(p.signed)){
+      const b = Object.assign(document.createElement('button'), { textContent: 'Stop trusting this identity' });
+      menu.appendChild(b);
+      b.onclick = () => { close();
+        localStorage.setItem('kc-trusted', JSON.stringify(trusted().filter(f => f !== p.signed)));
+        const all = Object.entries(pins()).map(([n, fps]) => [n, fps.filter(f => f !== p.signed)]).filter(([, fps]) => fps.length);
+        localStorage.setItem('kc-pins', JSON.stringify(Object.fromEntries(all)));
+        UI.updateRoomStatus(r); UI.renderMessages(); };
+    }
     adminMenu(r, peerId, menu, close);
     document.getElementById('pmCopyId').onclick = () => { navigator.clipboard.writeText(peerId); close(); };
     setTimeout(() => document.addEventListener('click', close, { once:true }), 50);

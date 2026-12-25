@@ -2,7 +2,7 @@ export const LANG_NAMES = { es:'Español', en:'English', de:'Deutsch', zh:'中�
 
 const dict = {
   es: {
-    app_name:'Chat P2P', menu:'Panel', user:'Usuario', contacts:'Contactos', logs:'Logs',
+    app_name:'Kyanite Chat', menu:'Panel', user:'Usuario', contacts:'Contactos', logs:'Logs',
     diag:'Diag', settings:'Ajustes',
     your_name:'Tu nombre', session_id:'ID de sesión', fingerprint:'Huella pública',
     fingerprint_hint:'Tu huella es única por sesión. Compártela por un canal seguro.',
@@ -62,7 +62,7 @@ const dict = {
     logs_clear: 'Limpiar',
   },
   en: {
-    app_name:'P2P Chat', menu:'Panel', user:'User', contacts:'Contacts', logs:'Logs',
+    app_name:'Kyanite Chat', menu:'Panel', user:'User', contacts:'Contacts', logs:'Logs',
     diag:'Diag', settings:'Settings',
     your_name:'Your name', session_id:'Session ID', fingerprint:'Public fingerprint',
     fingerprint_hint:'Your fingerprint is unique per session. Share it over a secure channel.',
@@ -122,7 +122,7 @@ file_warn_omitted_body: 'File "{name}" has NOT been saved to history (option dis
     logs_clear: 'Clear',
   },
   de: {
-    app_name:'P2P Chat', menu:'Panel', user:'Benutzer', contacts:'Kontakte', logs:'Logs',
+    app_name:'Kyanite Chat', menu:'Panel', user:'Benutzer', contacts:'Kontakte', logs:'Logs',
     diag:'Diag', settings:'Einstellungen',
     your_name:'Dein Name', session_id:'Sitzungs-ID', fingerprint:'Öffentlicher Fingerprint',
     fingerprint_hint:'Dein Fingerprint ist pro Sitzung einzigartig. Teile ihn über einen sicheren Kanal.',
@@ -182,7 +182,7 @@ file_warn_omitted_body: 'File "{name}" has NOT been saved to history (option dis
     logs_clear: 'Leeren',
   },
   zh: {
-    app_name:'P2P 聊天', menu:'面板', user:'用户', contacts:'联系人', logs:'日志',
+    app_name:'Kyanite Chat', menu:'面板', user:'用户', contacts:'联系人', logs:'日志',
     diag:'诊断', settings:'设置',
     your_name:'你的名字', session_id:'会话 ID', fingerprint:'公钥指纹',
     fingerprint_hint:'你的指纹在每个会话中都是唯一的。请通过安全渠道分享。',
@@ -242,7 +242,7 @@ file_warn_omitted_body: 'File "{name}" has NOT been saved to history (option dis
     logs_clear: '清除',
   },
   ru: {
-    app_name:'P2P Чат', menu:'Панель', user:'Пользователь', contacts:'Контакты', logs:'Логи',
+    app_name:'Kyanite Chat', menu:'Панель', user:'Пользователь', contacts:'Контакты', logs:'Логи',
     diag:'Диаг', settings:'Настройки',
     your_name:'Ваше имя', session_id:'ID сессии', fingerprint:'Публичный отпечаток',
     fingerprint_hint:'Ваш отпечаток уникален для сессии. Передайте его по защищённому каналу.',
