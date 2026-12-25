@@ -2,6 +2,7 @@ export const LANG_NAMES = { es:'Español', en:'English', de:'Deutsch', zh:'中�
 
 const dict = {
   es: {
+    members:'Miembros',
     join:'Entrar',
     public_room:'{name} es una sala pública. No estás conectado.',
     private_chat:'Chat privado',
@@ -79,6 +80,7 @@ const dict = {
     logs_clear: 'Limpiar',
   },
   en: {
+    members:'Members',
     join:'Join',
     public_room:'{name} is a public room. You are not connected.',
     private_chat:'Private chat',
@@ -156,6 +158,7 @@ file_warn_omitted_body: 'File "{name}" has NOT been saved to history (option dis
     logs_clear: 'Clear',
   },
   de: {
+    members:'Mitglieder',
     join:'Beitreten',
     public_room:'{name} ist ein öffentlicher Raum. Du bist nicht verbunden.',
     private_chat:'Privater Chat',
@@ -233,6 +236,7 @@ file_warn_omitted_body: 'File "{name}" has NOT been saved to history (option dis
     logs_clear: 'Leeren',
   },
   zh: {
+    members:'成员',
     join:'加入',
     public_room:'{name} 是公共房间。你尚未连接。',
     private_chat:'私聊',
@@ -310,6 +314,7 @@ file_warn_omitted_body: 'File "{name}" has NOT been saved to history (option dis
     logs_clear: '清除',
   },
   ru: {
+    members:'Участники',
     join:'Войти',
     public_room:'{name} — публичная комната. Вы не подключены.',
     private_chat:'Личный чат',

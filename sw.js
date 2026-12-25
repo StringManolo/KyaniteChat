@@ -1,5 +1,7 @@
-const CACHE = 'kyanite-chat-v50';
+const CACHE = 'kyanite-chat-v51';
 const ASSETS = [
+  './icon-192.png',
+  './icon-512.png',
   './strings.js',
   './', './index.html', './app.js', './i18n.js',
   './manifest.json', './icon.svg',

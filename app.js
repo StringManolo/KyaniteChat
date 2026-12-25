@@ -1041,7 +1041,7 @@ const UI = {
     const peers = [...r.peers.entries()];
     const pills = [];
     pills.push(`<span class="pill static ${r.status==='connected'?'ok':'warn'}">${r.strategy || '—'} · ${t(r.status) || r.status}</span>`);
-    pills.push(`<span class="pill static">${peers.length} ${peers.length===1?t('peer'):t('peers')}</span>`);
+    pills.push(`<span class="pill" data-members role="button" tabindex="0">${peers.length} ${peers.length===1?t('peer'):t('peers')}</span>`);
     for (const [id, p] of peers){
       const ip = p.remoteIp ? ` · ${p.remoteIp}` : '';
       const relay = p.relay ? ' · relay' : '';
@@ -1053,6 +1053,9 @@ const UI = {
       pills.push(`<span class="pill warn static">${t('without_peers')}</span>`);
     }
     el.innerHTML = pills.join(' ');
+    const count = el.querySelector('[data-members]');
+    count.onclick = () => UI.showMembers();
+    count.onkeydown = e => { if (e.key === 'Enter') UI.showMembers(); };
     el.querySelectorAll('[data-peer]').forEach(pill => {
       pill.onclick = e => UI.showPeerMenu(e, pill.dataset.peer);
     });
@@ -1076,6 +1079,22 @@ const UI = {
       </div>`);
     }
     el.innerHTML = rows.join('');
+  },
+
+  showMembers(){
+    const r = this.activeRoom(); if (!r) return;
+    const d = Object.assign(document.createElement('dialog'), { className: 'kc-dlg' });
+    const rows = [...r.peers].map(([id, p]) => `<button class="kc-card" data-member="${escapeHtml(id)}">
+      <strong>${escapeHtml(p.nickname || id.slice(0,6))} ${nameMark(p.nickname, p.signed)}${p.verified ? ' ✓' : ''}</strong>
+      ${p.signed ? `<small>${trusted().includes(p.signed) ? '✅' : '🔑'} ${escapeHtml(p.signed.slice(0,8))}</small>` : ''}</button>`);
+    d.innerHTML = `<h3>${t('members')} (${rows.length})</h3>${rows.join('') || `<p class="hint">${t('without_peers')}</p>`}<button class="kc-btn" data-x>✕</button>`;
+    d.onclose = () => d.remove();
+    d.onclick = e => {
+      const row = e.target.closest('[data-member]');
+      if (row){ e.stopPropagation(); d.close(); UI.showPeerMenu(e, row.dataset.member); }
+      else if (e.target.closest('[data-x]')) d.close();
+    };
+    document.body.append(d); d.showModal();
   },
 
   showPeerMenu(evt, peerId){
