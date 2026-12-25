@@ -1,7 +1,7 @@
 import { createSession } from './modules/session.js';
 import { protect, reveal, setMasterPassword } from './modules/vault.js';
 import { sign, verify, newSeeds } from './modules/identity.js';
-import { preset, PRESETS, torReady, warn } from './presets.js';
+import { preset, PRESETS, torReady, warn, askLevel } from './presets.js';
 import { createSas } from './modules/sas.js';
 import { t, setLang, getLang, LANG_NAMES } from './i18n.js';
 import { joinRoom, selfId } from './modules/trystero-torrent.js';
@@ -325,8 +325,12 @@ class Room {
     UI.renderMessages();
   }
 
+  isPublic(){ return DEFAULT_ROOMS.some(([n, p]) => n.toLowerCase() === this.id && p === this.password); }
+
   async connect(){
     if (this.trysteroRoom) return;
+    // Public rooms wait until the user picks a level, so opening the app exposes nothing there.
+    if (this.isPublic() && !this.joined) return;
     if (PRESETS[this.level].tor && !(await torReady())) return warn('Tor is not available, so the chat did not connect.');
     if (this.trysteroRoom) return;
     this.status = 'connecting';
@@ -825,6 +829,24 @@ const UI = {
     document.getElementById('empty').hidden = !!r;
     document.getElementById('messages').hidden = !r;
     document.getElementById('composer').hidden = !r;
+    this.joinBar(r);
+  },
+
+  joinBar(r){
+    document.getElementById('joinBar')?.remove();
+    if (!r || !r.isPublic() || r.joined) return;
+    const bar = Object.assign(document.createElement('div'), { id: 'joinBar', className: 'kc-warn' });
+    const join = Object.assign(document.createElement('button'), { className: 'kc-btn', textContent: 'Join' });
+    join.onclick = async () => {
+      const level = await askLevel();
+      if (!level) return;
+      r.level = level; r.joined = true;
+      await r.persistRoom();
+      this.joinBar(this.activeRoom());
+      await r.connect();
+    };
+    bar.append(`${r.name} is a public room. You are not connected.`, document.createElement('br'), join);
+    document.body.append(bar);
   },
 
   async closeRoom(id){

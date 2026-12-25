@@ -37,6 +37,22 @@ export function warn(text){
   button('Dismiss', () => bar.remove());
   bar.append(el('div', text), row); document.body.append(bar);
 }
+export function askLevel(){
+  return new Promise(done => {
+    const d = el('dialog'); d.className = 'kc-dlg';
+    d.append(el('h3', 'Join a public room'), el('p', 'Anyone can join this room. Choose how to connect.'));
+    const option = (value, title, text) => {
+      const b = el('button'); b.className = 'kc-card'; b.append(el('strong', title), el('div', text));
+      b.onclick = () => d.close(value); d.append(b);
+    };
+    option('fast', 'Fast (most compatible)', '⚠️ Anyone in the room can see your IP address.');
+    option('balanced', 'Private', 'Members do not see your IP. The signaling and relay servers do.');
+    option('max', PRESETS.max.name, 'Hides your IP with Tor. Does not connect without it.');
+    option('', 'Cancel', 'Stay disconnected.');
+    d.onclose = () => { done(d.returnValue || null); d.remove(); };
+    document.body.append(d); d.showModal();
+  });
+}
 const dlg = el('dialog'); dlg.className = 'kc-dlg';
 dlg.append(el('h3', 'Security level'));
 for (const [key, p] of Object.entries(PRESETS)){
@@ -55,7 +71,7 @@ dlg.append(el('h3', 'Guide'));
 section('Start safely', [
   'Create a room with “Generate password and invitation” and send the link over a private channel. Anyone with the link can join.',
   'Compare the verification code by voice or in person before sharing anything sensitive.',
-  'The Kyanite and Support rooms are public. Never post secrets there.'
+  'The Kyanite and Support rooms are public. They connect only when you tap Join and choose a level. Never post secrets there.'
 ]);
 section('Tor and your IP address', [
   'Max Security only connects if an onion address is reachable. The other levels work without Tor.',

@@ -1,4 +1,4 @@
-const CACHE = 'kyanite-chat-v37';
+const CACHE = 'kyanite-chat-v38';
 const ASSETS = [
   './', './index.html', './app.js', './i18n.js',
   './manifest.json', './icon.svg',
