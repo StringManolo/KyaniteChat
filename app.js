@@ -907,7 +907,7 @@ const UI = {
     document.getElementById('joinBar')?.remove();
     if (!r || !r.isPublic() || r.joined) return;
     const bar = Object.assign(document.createElement('div'), { id: 'joinBar', className: 'kc-warn' });
-    const join = Object.assign(document.createElement('button'), { className: 'kc-btn', textContent: 'Join' });
+    const join = Object.assign(document.createElement('button'), { className: 'kc-btn', textContent: t('join') });
     join.onclick = async () => {
       const level = await askLevel();
       if (!level) return;
@@ -916,7 +916,7 @@ const UI = {
       this.joinBar(this.activeRoom());
       await r.connect();
     };
-    bar.append(`${r.name} is a public room. You are not connected.`, document.createElement('br'), join);
+    bar.append(t('public_room', { name: r.name }), document.createElement('br'), join);
     document.body.append(bar);
   },
 
@@ -1100,7 +1100,7 @@ const UI = {
       Logger.ok('contacts', `Contacto guardado: ${r.name}`);
       UI.renderContacts();
     };
-    const dm = Object.assign(document.createElement('button'), { id: 'pmDm', textContent: 'Private chat' });
+    const dm = Object.assign(document.createElement('button'), { id: 'pmDm', textContent: t('private_chat') });
     menu.appendChild(dm);
     dm.onclick = async () => {
       close();
@@ -1110,7 +1110,7 @@ const UI = {
       await openPrivate(invite, p.nickname, r.nickname);
     };
     if (p.signed && !trusted().includes(p.signed)){
-      const b = Object.assign(document.createElement('button'), { textContent: 'Trust this identity' });
+      const b = Object.assign(document.createElement('button'), { textContent: t('trust_id') });
       menu.appendChild(b);
       b.onclick = () => { close(); if (confirm(`Only continue if ${p.signed} matches what they told you over another channel.`)){
         localStorage.setItem('kc-trusted', JSON.stringify([...trusted(), p.signed]));
@@ -1118,11 +1118,11 @@ const UI = {
         if (n) localStorage.setItem('kc-pins', JSON.stringify({ ...all, [n]: [...(Object.hasOwn(all, n) ? all[n] : []), p.signed] }));
         UI.updateRoomStatus(r); UI.renderMessages(); r.flushPending(); } };
     }
-    const only = Object.assign(document.createElement('button'), { textContent: r.only ? 'Allow everyone in this room' : 'Only trusted identities in this room' });
+    const only = Object.assign(document.createElement('button'), { textContent: t(r.only ? 'allow_all' : 'only_trusted') });
     menu.appendChild(only);
     only.onclick = async () => { close(); r.only = !r.only; await r.persistRoom(); r.flushPending(); };
     if (p.signed && trusted().includes(p.signed)){
-      const b = Object.assign(document.createElement('button'), { textContent: 'Stop trusting this identity' });
+      const b = Object.assign(document.createElement('button'), { textContent: t('untrust') });
       menu.appendChild(b);
       b.onclick = () => { close(); untrust(p.signed); UI.updateRoomStatus(r); UI.renderMessages(); UI.renderContacts(); };
     }
@@ -1291,6 +1291,9 @@ function applyTranslations(){
     el.placeholder = t(el.dataset.i18nPh);
   });
   document.title = t('app_name');
+  // Sidebar labels are drawn by CSS, which reads this attribute.
+  for (const [id, k] of [['newChatBtn','new_room'],['securityBtn','security'],['menuBtn','settings_contacts']])
+    document.getElementById(id)?.setAttribute('data-label', t(k));
   // Re-renderizar componentes dinámicos para reflejar el nuevo idioma
   if (typeof UI !== 'undefined' && UI.renderTabs){
     try {
@@ -1300,6 +1303,7 @@ function applyTranslations(){
       UI.renderMessages();
       UI.renderStats();
       UI.renderStorage();
+      UI.joinBar(UI.activeRoom());
       const pinStatus = document.getElementById('pinStatus');
       if (pinStatus) {
         pinStatus.textContent = state.settings.pinEnabled ? '✓ ' + t('pin_lock') : '—';

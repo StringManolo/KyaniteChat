@@ -2,6 +2,7 @@
 const PREFIX = 'kchat://argon.kyanite/#v1.';
 const b64u = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)));
+import { t } from './i18n.js';
 import { createRoot, joinRoot } from './admin.js';
 // The form is created on demand, so everything is delegated from the document.
 let form;
@@ -32,6 +33,6 @@ addEventListener('click', async e => {
   const room = form && field('room').value.trim().toLowerCase();
   if (!room) return;
   const link = PREFIX + b64u(room) + '.' + b64u(field('password').value) + '.' + field('level').value + '.' + await createRoot(room);
-  navigator.clipboard.writeText(link).then(() => button.textContent = 'Invitation copied',
+  navigator.clipboard.writeText(link).then(() => button.textContent = t('invite_copied'),
     () => prompt('Copy this invitation', link));
 });

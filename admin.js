@@ -1,6 +1,7 @@
 // Room admins. The invitation carries the creator's admin fingerprint; every other admin holds a signed chain from it.
 import { sign, verify, newSeeds } from './modules/identity.js';
 import { protect, reveal } from './modules/vault.js';
+import { t } from './i18n.js';
 import { selfId } from './modules/trystero-torrent.js';
 const load = id => JSON.parse(localStorage.getItem('kc-adm:' + id) || 'null');
 const save = (id, v) => localStorage.setItem('kc-adm:' + id, JSON.stringify(v));
@@ -94,6 +95,6 @@ export async function adminMenu(room, peerId, menu, close){
   // Only people below you: ordinary members and admins whose chain goes through yours.
   if (peer.admin && !(peer.admin.length > a.fps.length && a.fps.every((f, i) => peer.admin[i] === f))) return;
   const add = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { close(); fn(); }; menu.appendChild(b); };
-  if (!peer.admin) add('Make admin', () => { peer.asked = true; room.sendCtrl({ t:'askAdmin' }, peerId); });
-  add('Expel and change room key', () => { if (confirm('Offline members will need the new invitation. Continue?')) expel(room, peerId); });
+  if (!peer.admin) add(t('make_admin'), () => { peer.asked = true; room.sendCtrl({ t:'askAdmin' }, peerId); });
+  add(t('expel'), () => { if (confirm(t('expel_confirm'))) expel(room, peerId); });
 }

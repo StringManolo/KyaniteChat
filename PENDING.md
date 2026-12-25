@@ -29,8 +29,8 @@
 
 ## Acabado
 - [x] Nombre «Kyanite Chat» en título, manifiesto y cabeceras
-- [ ] Actualizar los README (hechos en inglés y español; faltan de, zh, ru)
-- [ ] Traducir guía y botones nuevos (es, en, de, zh, ru)
+- [x] Actualizar los README (es, en, de, zh, ru)
+- [ ] Traducir guía y botones nuevos (es, en, de, zh, ru). Hechos los botones y menús; faltan la guía, el diálogo de niveles, la contraseña maestra, los avisos y los mensajes de `alert`
 - [ ] Crear y añadir icono propio a la app (también en la Kyanite Store de KyaniteDesktop, que usa el de Chromium)
 - [ ] Añadir / actualizar las guías dentro de la app
 - [ ] Actualizar toda la documentación, nombre de la app, etc.
