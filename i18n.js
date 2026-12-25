@@ -2,6 +2,7 @@ export const LANG_NAMES = { es:'Español', en:'English', de:'Deutsch', zh:'中�
 
 const dict = {
   es: {
+    test_relays:'Probar relays',
     trusted_ids:'Identidades de confianza', untrust:'Dejar de confiar', no_trusted:'Aún no confías en ninguna identidad.',
     app_name:'Kyanite Chat', menu:'Panel', user:'Usuario', contacts:'Contactos', logs:'Logs',
     diag:'Diag', settings:'Ajustes',
@@ -63,6 +64,7 @@ const dict = {
     logs_clear: 'Limpiar',
   },
   en: {
+    test_relays:'Test relays',
     trusted_ids:'Trusted identities', untrust:'Stop trusting', no_trusted:'You do not trust any identity yet.',
     app_name:'Kyanite Chat', menu:'Panel', user:'User', contacts:'Contacts', logs:'Logs',
     diag:'Diag', settings:'Settings',
@@ -124,6 +126,7 @@ file_warn_omitted_body: 'File "{name}" has NOT been saved to history (option dis
     logs_clear: 'Clear',
   },
   de: {
+    test_relays:'Relays testen',
     trusted_ids:'Vertraute Identitäten', untrust:'Nicht mehr vertrauen', no_trusted:'Du vertraust noch keiner Identität.',
     app_name:'Kyanite Chat', menu:'Panel', user:'Benutzer', contacts:'Kontakte', logs:'Logs',
     diag:'Diag', settings:'Einstellungen',
@@ -185,6 +188,7 @@ file_warn_omitted_body: 'File "{name}" has NOT been saved to history (option dis
     logs_clear: 'Leeren',
   },
   zh: {
+    test_relays:'测试中继',
     trusted_ids:'受信任的身份', untrust:'取消信任', no_trusted:'你还没有信任任何身份。',
     app_name:'Kyanite Chat', menu:'面板', user:'用户', contacts:'联系人', logs:'日志',
     diag:'诊断', settings:'设置',
@@ -246,6 +250,7 @@ file_warn_omitted_body: 'File "{name}" has NOT been saved to history (option dis
     logs_clear: '清除',
   },
   ru: {
+    test_relays:'Проверить реле',
     trusted_ids:'Доверенные личности', untrust:'Больше не доверять', no_trusted:'Вы пока не доверяете ни одной личности.',
     app_name:'Kyanite Chat', menu:'Панель', user:'Пользователь', contacts:'Контакты', logs:'Логи',
     diag:'Диаг', settings:'Настройки',

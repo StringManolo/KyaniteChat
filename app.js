@@ -33,6 +33,21 @@ const TURN_SERVERS = [
     username:'ef0f8b5c7a2d3e4f', credential:'a1b2c3d4e5f6' }
 ];
 
+// Asks each relay for a candidate on its own, so a dead one cannot hide behind a working one.
+function testRelay(url, { username, credential }){
+  return new Promise(done => {
+    let pc, timer;
+    const end = ok => { clearTimeout(timer); pc?.close(); done(ok); };
+    try {
+      pc = new RTCPeerConnection({ iceServers:[{ urls:url, username, credential }], iceTransportPolicy:'relay' });
+      timer = setTimeout(end, 8000, false);
+      pc.onicecandidate = e => { if (e.candidate?.candidate.includes(' typ relay')) end(true); };
+      pc.createDataChannel('t');
+      pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => end(false));
+    } catch { end(false); }
+  });
+}
+
 /* ============ DB ============ */
 class DB {
   constructor(){ this.db = null; }
@@ -152,7 +167,7 @@ const Logger = {
     this.render();
     const fn = level==='err' ? console.error : level==='warn' ? console.warn : console.log;
     fn(`[${category}] ${message}`, data || '');
-    if (state?.settings?.persistLogs) db.put('logs', e).catch(()=>{});
+    if (state?.settings?.persistLogs && category !== 'ice') db.put('logs', e).catch(()=>{});
   },
   info(c,m,d){ this.add('info',c,m,d); },
   ok(c,m,d){ this.add('ok',c,m,d); },
@@ -231,6 +246,18 @@ class FileReceiver {
 }
 
 /* ============ ROOM ============ */
+const safeMime = m => SAFE_IMAGE.test(m) || m.startsWith('video/') ? m : 'application/octet-stream';
+const toBase64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1] || ''); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+// Stored history keeps the file's bytes: blob: URLs die on reload.
+function restoreFile(msg){
+  const f = msg.file; if (!f) return msg;
+  delete f.url;
+  if (typeof f.data === 'string'){
+    f.blob = new Blob([b64d(f.data)], { type: safeMime(f.mime) }); delete f.data;
+    f.url = URL.createObjectURL(f.blob);
+  }
+  return msg;
+}
 const trusted = () => JSON.parse(localStorage.getItem('kc-trusted') || '[]');
 // Fingerprint(s) of the official Kyanite-Dev identity. Public value: replace it if the identity is lost.
 const OFFICIAL = ['ad1365e2ca23c9608804'];
@@ -314,12 +341,21 @@ class Room {
   async loadMessages(){
     try {
       const stored = await db.byIndex('messages','room', this.id);
-      this.messages = stored.map(m => m.msg).sort((a,b)=>a.ts-b.ts);
+      this.messages = stored.map(m => restoreFile(m.msg)).sort((a,b)=>a.ts-b.ts);
       Logger.info('db', `Cargados ${this.messages.length} mensajes de "${this.name}"`);
     } catch(e){ Logger.warn('db', 'Error cargando mensajes', e.message); }
   }
   async persistMessage(msg){
-    try { await db.put('messages', { key: this.id+':'+msg.id, roomId: this.id, msg }); }
+    try {
+      let stored = msg;
+      if (msg.file){
+        const { blob, url, ...file } = msg.file;
+        if (blob && state.settings.saveFiles) file.data = await toBase64(blob);
+        stored = { ...msg, file };
+        if (!this.messages.includes(msg)) return; // deleted while reading the file
+      }
+      await db.put('messages', { key: this.id+':'+msg.id, roomId: this.id, msg: stored });
+    }
     catch(e){ Logger.warn('db', 'Error persistiendo', e.message); }
   }
   async persistRoom(){
@@ -591,12 +627,10 @@ class Room {
     } else if (env.t === 'file-end'){
       const result = this.fileReceiver.end(env.id, peerId);
       if (result){
-        let url = null;
-        if (state.settings.saveFiles){
-          url = URL.createObjectURL(result.blob);
-        }
-        const fileMeta = { name: result.name, size: result.size, mime: result.mime, url,
-          isImage: result.mime.startsWith('image/'), isVideo: result.mime.startsWith('video/') };
+        // With saving off the file stays usable until reload.
+        const fileMeta = { name: result.name, size: result.size, mime: result.mime, blob: result.blob,
+          url: URL.createObjectURL(result.blob),
+          isImage: SAFE_IMAGE.test(result.mime), isVideo: result.mime.startsWith('video/') };
         const msg = { id: env.id, peerId, nickname, signed: peer.signed, type:'file', ts,
           status:'delivered', encrypted: !!this.password, self:false, file: fileMeta };
         this.messages.push(msg);
@@ -633,8 +667,9 @@ class Room {
 
     let fileMeta = { ...meta };
     if (state.settings.saveFiles){
-      fileMeta.url = URL.createObjectURL(file);
-      fileMeta.isImage = meta.mime.startsWith('image/');
+      fileMeta.blob = file.slice(0, file.size, safeMime(meta.mime));
+      fileMeta.url = URL.createObjectURL(fileMeta.blob);
+      fileMeta.isImage = SAFE_IMAGE.test(meta.mime);
       fileMeta.isVideo = meta.mime.startsWith('video/');
     } else {
       fileMeta.omitted = true;
@@ -1278,8 +1313,13 @@ async function checkPinExists(){
   const stored = await db.get('settings', PIN_HASH_KEY);
   return stored?.val || null;
 }
+async function pinHashOf(pin, salt){
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt: b64d(salt), iterations: 600000 }, key, 256);
+  return salt + ':' + b64e(bits);
+}
 async function setPin(pin){
-  const hash = await sha256hex('pin-salt-v1:' + pin);
+  const hash = await pinHashOf(pin, b64e(crypto.getRandomValues(new Uint8Array(16))));
   await db.put('settings', { key: PIN_HASH_KEY, val: hash });
   state.settings.pinEnabled = true;
   state.settings.pinHash = hash;
@@ -1306,8 +1346,11 @@ function hideLock(){
 }
 async function tryUnlock(){
   const pin = document.getElementById('lockInput').value;
-  const hash = await sha256hex('pin-salt-v1:' + pin);
-  if (hash === state.settings.pinHash){
+  const stored = state.settings.pinHash || '';
+  const old = !stored.includes(':'); // unsalted SHA-256 from earlier versions
+  const hash = old ? await sha256hex('pin-salt-v1:' + pin) : await pinHashOf(pin, stored.split(':')[0]);
+  if (hash === stored){
+    if (old) await setPin(pin);
     hideLock();
     state.lastActivity = Date.now();
   } else {
@@ -1358,7 +1401,7 @@ function showFileWarningDialog(fileName){
 
 
 /* ============ CREATE / RESTORE ROOMS ============ */
-async function createChat({ name, password, nickname, level }){
+async function createChat({ name, password, nickname, level }, focus = true){
   const roomId = name.toLowerCase().trim();
   if (state.rooms.has(roomId)){
     await UI.setActive(roomId);
@@ -1375,7 +1418,7 @@ async function createChat({ name, password, nickname, level }){
   await r.persistRoom();
   state.rooms.set(roomId, r);
   UI.renderTabs();
-  await UI.setActive(roomId);
+  if (focus || !state.activeRoomId) await UI.setActive(roomId);
   await r.connect();
   Logger.info('app', `Chat "${name}" creado`);
   return r;
@@ -1406,7 +1449,7 @@ async function restoreSavedRooms(){
     } catch(e){ Logger.warn('app', `Fallo restaurando "${s.name}"`, e.message); }
   }
   UI.renderTabs();
-  if (state.rooms.size) UI.setActive(state.rooms.keys().next().value);
+  if (state.rooms.size && !state.activeRoomId) UI.setActive(state.rooms.keys().next().value);
   for (const r of state.rooms.values()){
     try { await r.connect(); } catch(e){ Logger.warn('app','Reconnect fallo', e.message); }
     await new Promise(res => setTimeout(res, 800));
@@ -1419,7 +1462,7 @@ async function restoreRooms(){
   await restoreSavedRooms();
   const nick = 'user-' + selfId.slice(0, 4);
   for (const [name, password] of DEFAULT_ROOMS){
-    if (!state.rooms.has(name.toLowerCase())) await createChat({ name, password, nickname: nick });
+    if (!state.rooms.has(name.toLowerCase())) await createChat({ name, password, nickname: nick }, false);
   }
 }
 
@@ -1614,6 +1657,14 @@ async function init(){
   document.getElementById('diagRefresh').onclick = () => UI.renderDiag();
   document.getElementById('diagCopy').onclick = () => navigator.clipboard.writeText(document.getElementById('diag').textContent);
 
+  document.getElementById('diagRelays').onclick = async e => {
+    if (!confirm(t('test_relays') + '? IP → TURN')) return;
+    const el = document.getElementById('diag'); e.target.disabled = true; el.textContent = '…\n';
+    const jobs = TURN_SERVERS.filter(s => s.username).flatMap(s => s.urls.map(async url => {
+      const ok = await testRelay(url, s); el.textContent += `${ok ? 'OK  ' : 'FAIL'} ${url}\n`;
+    }));
+    await Promise.all(jobs); e.target.disabled = false;
+  };
   document.getElementById('btnRestart').onclick = restartConnections;
   document.getElementById('btnClearSig').onclick = clearSignalingCache;
   document.getElementById('btnHardReset').onclick = hardReset;

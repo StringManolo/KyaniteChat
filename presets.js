@@ -99,6 +99,8 @@ section('Admins', [
 section('What is stored on this device', [
   'A master password (12+ characters) encrypts saved rooms, contacts and messages. There is no recovery.',
   'It also encrypts your signing identity.',
+  'It does not cover your trusted identities and their nicknames, your settings, or saved logs. Saved logs leave out the connection entries that contain IP addresses.',
+  'Files in the history are stored on this device, encrypted only with a master password.',
   'Max Security does not save room keys unless you choose to remember them. After a restart, join again with your invitation.',
   '“Delete for everyone” asks others to delete your own message. It works while you have not restarted, and cannot stop copies.'
 ]);

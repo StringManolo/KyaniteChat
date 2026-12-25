@@ -18,17 +18,20 @@
 - [x] Retirar la confianza a una identidad (desde el menú del participante)
 - [x] Retirar la confianza a alguien que no está conectado (pestaña Contactos)
 - [x] Revisar el diseño de todo (seguridad) e identificar problemas. Corregido: límite de ritmo que rompía archivos (>~400 KB) y mensajes tras escribir; ids repetidos que sobrescribían historial; datos remotos sin validar; PIN saltable con teclado; estado expuesto en `window.__debug`
-- [ ] Guardar de verdad los archivos en el historial: hoy se guarda una URL `blob:` que muere al recargar
-- [ ] Cifrar o documentar lo que la contraseña maestra no cubre (`kc-trusted`, `kc-pins`, logs persistidos con IPs)
-- [ ] PIN: el hash es SHA-256 rápido sin sal aleatoria (solo bloquea la interfaz)
+- [ ] Probar en móvil archivos grandes con contraseña maestra (puede ir lento)
+- [x] Restaurar salas ya no cambia la sala que se está usando
+- [x] Botón «Probar relays» (Diag) para comprobar cada TURN desde el dispositivo; falta ejecutarlo. En Kyanite Desktop solo sirven los TURN por TCP
+- [x] Guardar de verdad los archivos en el historial (bytes en IndexedDB)
+- [x] Documentar en la guía lo que la contraseña maestra no cubre (`kc-trusted`, `kc-pins`, ajustes, logs); los logs con IPs ya no se guardan
+- [x] PIN con PBKDF2 y sal aleatoria; el hash antiguo se migra al desbloquear (sigue siendo solo un bloqueo de interfaz)
 - [x] Corregir la interfaz nueva en cada tema (botón sin estilo, pestañas del panel, botón de seguridad sin nombre); falta que el mantenedor lo revise en su dispositivo
 - [x] Eliminar los iconos feos que puso la IA en la GUI (iconos de línea en `desktop.css`; quedan ★ ✅ 🔑 ⚠️ porque son marcas de identidad)
 
 ## Acabado
 - [x] Nombre «Kyanite Chat» en título, manifiesto y cabeceras
-- [ ] Actualizar los README
+- [ ] Actualizar los README (hechos en inglés y español; faltan de, zh, ru)
 - [ ] Traducir guía y botones nuevos (es, en, de, zh, ru)
-- [ ] Crear y añadir icono propio a la app
+- [ ] Crear y añadir icono propio a la app (también en la Kyanite Store de KyaniteDesktop, que usa el de Chromium)
 - [ ] Añadir / actualizar las guías dentro de la app
 - [ ] Actualizar toda la documentación, nombre de la app, etc.
 - [ ] Soporte completo de idiomas en la app (quedan textos fijos en inglés y español)
