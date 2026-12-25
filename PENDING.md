@@ -30,7 +30,7 @@
 ## Acabado
 - [x] Nombre «Kyanite Chat» en título, manifiesto y cabeceras
 - [x] Actualizar los README (es, en, de, zh, ru)
-- [ ] Traducir guía y botones nuevos (es, en, de, zh, ru). Hechos los botones y menús; la guía, el diálogo de niveles, la contraseña maestra y los `alert` están en inglés y español (`strings.js`); faltan de, zh, ru, y los textos de los avisos de Tor y detalles técnicos
+- [ ] Traducir guía y botones nuevos (es, en, de, zh, ru). Hechos los botones y menús; la guía, el diálogo de niveles, la contraseña maestra y los `alert` están en los cinco idiomas (`strings.js`); faltan los detalles técnicos de cada nivel, algunas opciones del menú y la revisión por hablantes nativos
 - [ ] Crear y añadir icono propio a la app (también en la Kyanite Store de KyaniteDesktop, que usa el de Chromium)
 - [ ] Añadir / actualizar las guías dentro de la app
 - [ ] Actualizar toda la documentación, nombre de la app, etc.
