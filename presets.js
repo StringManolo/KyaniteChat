@@ -1,6 +1,7 @@
 import { tr, localize } from './strings.js';
+import { onionMode } from './modules/onion-transport.js';
 export const PRESETS = {
-  max: { name:'Max Security (with TURN)', tor:true, relay:true, save:false,
+  max: { name: onionMode ? 'Max Security (onion)' : 'Max Security (with TURN)', tor:true, relay:true, save:false,
     plain:'Hides your IP with Tor and never stores new passwords. If Tor is not working, it does not connect. Slowest.',
     tech:'Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)' },
   balanced: { name:'Private', tor:false, relay:true, save:true,

@@ -47,7 +47,7 @@
   - [x] Salas onion sin límite de tamaño ni de ritmo (el resto mantiene 50 MB). Los archivos pasan por memoria: uno muy grande puede cerrar la app
   - [x] Envío onion más rápido: conexión reutilizada y varios trozos por viaje (actualizar app y `kyanite-onion` en los dos móviles)
   - [ ] Archivos grandes sin cargarlos en memoria
-  - [ ] Compilarlo en CI, empaquetarlo y lanzarlo desde Kyanite Desktop
+  - [x] Compilado en CI (release `store-onion`), instalado con Kyanite Chat desde la Store y lanzado por `kyanite-chat`. Falta probarlo en el móvil
 - [ ] Chat entre dos; después grupos en malla
 - [ ] Direcciones por sala que sobrevivan a reinicios; invitación con varios miembros
 - [ ] Al existir, el nivel actual sigue como «Max Security (with TURN)»
