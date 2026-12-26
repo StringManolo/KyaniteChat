@@ -546,7 +546,7 @@ var room_default = (onPeer, onPeerLeave, onSelfLeave) => {
 };
 
 // node_modules/trystero/src/strategy.js
-var poolSize = 20;
+var poolSize = 0; // offers are made on demand: idle ones would hold relays
 var announceIntervalMs = 5333;
 var offerTtl = 57333;
 var strategy_default = ({ init, subscribe, announce }) => {
@@ -774,7 +774,7 @@ var handledOffers = {};
 var msgHandlers = {};
 var trackerAction = "announce";
 var hashLimit = 20;
-var offerPoolSize = 10;
+var offerPoolSize = 3; // each offer holds its own TURN allocations
 var defaultAnnounceMs = 33333;
 var maxAnnounceMs = 120333;
 var defaultRedundancy = 3;
@@ -837,6 +837,11 @@ var joinRoom = strategy_default({
   }),
   subscribe: (client, rootTopic, _, onMessage, getOffers) => {
     const { url } = client;
+    let previous = {};
+    const closeUnanswered = () => {
+      for (const { peer } of Object.values(previous))
+        if (!peer.connection.remoteDescription) peer.destroy();
+    };
     const announce = async () => {
       const offers = fromEntries(
         (await getOffers(offerPoolSize)).map((peerAndOffer) => [
@@ -844,6 +849,9 @@ var joinRoom = strategy_default({
           peerAndOffer
         ])
       );
+      // Answers to the last round are ignored from here on, so its offers can go.
+      closeUnanswered();
+      previous = offers;
       msgHandlers[client.url][rootTopic] = (data) => {
         if (data.offer) {
           onMessage(
@@ -883,6 +891,8 @@ var joinRoom = strategy_default({
     announce();
     return () => {
       clearInterval(announceIntervals[url][rootTopic]);
+      closeUnanswered();
+      previous = {};
       delete msgHandlers[url][rootTopic];
       delete announceFns[url][rootTopic];
     };
