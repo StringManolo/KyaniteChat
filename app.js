@@ -433,7 +433,11 @@ class Room {
 
     const [sendMsg, getMsg] = this.trysteroRoom.makeAction('msg');
     const [sendCtrl, getCtrl] = this.trysteroRoom.makeAction('ctrl');
-    this.sendRaw = p => Promise.all([...this.peers].filter(([,v]) => v.kem && allowed(this, v)).map(([id,v]) => v.kem.seal(p, box => sendMsg(box, id))));
+    this.sendRaw = p => Promise.all([...this.peers].filter(([,v]) => v.kem && allowed(this, v)).map(([id,v]) => {
+      // seal() does not wait for delivery, so keep what the transport returns.
+      let delivered;
+      return v.kem.seal(p, box => { delivered = sendMsg(box, id); delivered?.catch(() => {}); }).then(() => delivered);
+    }));
     // Every control message gets the room cascade; after the handshake, the session cascade too.
     const early = ['hello','ct','commit','reveal'];
     let order = Promise.resolve();
@@ -688,8 +692,14 @@ class Room {
 
     const start = await cryptoClient.encrypt(this.id, this.password||'', 'p2p-chat-v1:'+this.name,
       { t:'file-start', id, meta, ts: msg.ts });
-    // Over onion each part waits for the previous one, so a large file is not queued in memory.
-    const put = async p => { const sent = this.sendRaw(p); if (onion) await sent; };
+    // Over onion keep 32 parts in flight: they travel in batches without queuing the whole file in memory.
+    const flying = [];
+    const put = async p => {
+      const sent = this.sendRaw(p);
+      if (!onion) return;
+      sent.catch(() => {}); flying.push(sent);
+      if (flying.length >= 32) await flying.shift();
+    };
     try {
       await put(start);
       const chunks = Math.ceil(file.size / CHUNK_SIZE);
@@ -701,6 +711,7 @@ class Room {
       }
       await put(await cryptoClient.encrypt(this.id, this.password||'', 'p2p-chat-v1:'+this.name,
         { t:'file-end', id, ts: Date.now() }));
+      await Promise.all(flying);
     } catch(e){
       Logger.err('file', `Envío interrumpido: ${meta.name}`, e.message);
       alert(tr('The file could not be sent: {name}', { name: meta.name }));

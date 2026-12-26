@@ -18,6 +18,7 @@ export async function myOnion(){
   return mine || '';
 }
 
+const BATCH = 700000; // kyanite-onion accepts up to 1 MiB
 const rooms = new Map(), seen = new Set();
 let polling = false;
 async function poll(){
@@ -42,23 +43,37 @@ export function joinOnion(cfg, name, peerAddress){
     tag = hex(await crypto.subtle.sign('HMAC', key, enc.encode('room')));
     for (let i = 0; !await myOnion(); i++){ if (closed || i > 60) throw new Error('no onion address'); await new Promise(ok => setTimeout(ok, 2000)); }
   })();
-  async function post(to, a, d){
-    const b = JSON.stringify({ r: tag, f: selfId, o: mine, to, a, d, ts: Date.now(), n: crypto.randomUUID() });
+  async function post(to, list){
+    const b = JSON.stringify({ r: tag, f: selfId, o: mine, to, l: list, ts: Date.now(), n: crypto.randomUUID() });
     const body = JSON.stringify({ b, m: hex(await crypto.subtle.sign('HMAC', key, enc.encode(b))) });
     // Tor circuits fail now and then. A repeated frame is dropped by its id on the other side.
     for (let i = 0; i < 4; i++){
       if ((await api('send?to=' + to, { method: 'POST', body })).ok) return;
-      if (a === 'ping' || a === 'hi' || a === 'bye') break;
+      if (['ping','hi','bye'].includes(list[0][0])) break;
       await new Promise(ok => setTimeout(ok, 3000));
     }
     throw new Error('onion peer unreachable');
   }
-  // One at a time per peer, so messages keep their order.
-  const queued = (p, a, d) => (p.queue = p.queue.catch(() => {}).then(() => post(p.onion, a, d)));
+  // One request at a time per peer keeps the order; whatever piles up meanwhile travels together.
+  async function pump(p){
+    if (p.busy) return; p.busy = true;
+    while (p.pending.length){
+      let size = 0, n = 0;
+      while (n < p.pending.length && (!n || size + p.pending[n].size < BATCH)) size += p.pending[n++].size;
+      const batch = p.pending.splice(0, n);
+      try { await post(p.onion, batch.map(x => [x.a, x.d])); batch.forEach(x => x.ok()); }
+      catch (e){ batch.forEach(x => x.fail(e)); }
+    }
+    p.busy = false;
+  }
+  const queued = (p, a, d) => new Promise((ok, fail) => {
+    p.pending.push({ a, d, ok, fail, size: d === undefined ? 0 : JSON.stringify(d).length });
+    pump(p);
+  });
   const drop = id => { if (peers.delete(id)) leave(id); };
   function add(id, onion){
     for (const [old, p] of peers) if (p.onion === onion && old !== id) drop(old);
-    const p = { onion, last: Date.now(), queue: Promise.resolve() };
+    const p = { onion, last: Date.now(), pending: [], busy: false };
     peers.set(id, p);
     return p;
   }
@@ -67,24 +82,27 @@ export function joinOnion(cfg, name, peerAddress){
     if (!await crypto.subtle.verify('HMAC', key, sig, enc.encode(raw))) return;
     if (f.to !== mine || f.f === selfId || !ONION.test(f.o) || Math.abs(Date.now() - f.ts) > 600000 || seen.has(f.n)) return;
     seen.add(f.n);
+    for (const [a, d] of f.l || []) handle(f, a, d);
+  }
+  function handle(f, a, d){
     let p = peers.get(f.f);
     if (p && p.onion !== f.o) return;
     if (p) p.last = Date.now();
-    if (f.a === 'bye') return drop(f.f);
-    if (f.a === 'hi' || f.a === 'yo'){
+    if (a === 'bye') return drop(f.f);
+    if (a === 'hi' || a === 'yo'){
       if (p) return;
       p = add(f.f, f.o);
-      if (f.a === 'hi') queued(p, 'yo').catch(() => drop(f.f));
+      if (a === 'hi') queued(p, 'yo').catch(() => drop(f.f));
       return join(f.f);
     }
-    if (p && f.a.startsWith('x:')) acts[f.a.slice(2)]?.(f.d, f.f);
+    if (p && a.startsWith('x:')) acts[a.slice(2)]?.(d, f.f);
   }
   async function tick(){
     for (const [id, p] of peers){
       if (Date.now() - p.last > 150000) drop(id);
       else queued(p, 'ping').catch(() => {});
     }
-    if (!peers.size && ONION.test(peerAddress || '')) await post(peerAddress, 'hi').catch(() => {});
+    if (!peers.size && ONION.test(peerAddress || '')) await post(peerAddress, [['hi']]).catch(() => {});
   }
   ready.then(() => {
     if (closed) return;

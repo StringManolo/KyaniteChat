@@ -45,7 +45,8 @@
   - [x] Primer paso: `src/bin/kyanite-onion.rs` (Tor propio, API local con token, entrega de bytes entre dos onion). Probado con SOCKS simulado; Tor arranca y crea la dirección. Sin probar a través de la red Tor
   - [x] Transporte en la app (`modules/onion-transport.js`): chat entre dos, tramas con HMAC de la sala, el código de verificación cubre las dos direcciones onion, la invitación lleva la dirección. Probado con dos instancias y SOCKS simulado; falta la red Tor real
   - [x] Salas onion sin límite de tamaño ni de ritmo (el resto mantiene 50 MB). Los archivos pasan por memoria: uno muy grande puede cerrar la app
-  - [ ] Archivos grandes sin cargarlos en memoria, y más rápidos (hoy una conexión por trozo de 16 KB)
+  - [x] Envío onion más rápido: conexión reutilizada y varios trozos por viaje (actualizar app y `kyanite-onion` en los dos móviles)
+  - [ ] Archivos grandes sin cargarlos en memoria
   - [ ] Compilarlo en CI, empaquetarlo y lanzarlo desde Kyanite Desktop
 - [ ] Chat entre dos; después grupos en malla
 - [ ] Direcciones por sala que sobrevivan a reinicios; invitación con varios miembros
