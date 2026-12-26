@@ -13,8 +13,9 @@
 
 ## Imprescindible para la primera versión (beta)
 - [ ] Probar en dispositivos reales: firmas, lista de permitidos, salas públicas, admins y expulsión (los admins se dan por buenos hasta que fallen). Probado en Chromium con signaling simulado: texto, archivo de 2 MB y escritura; sin probar en red real
-- [x] Verificar los TURN en un dispositivo: responden las tres URL de `evan-brass.net`; quitados `freestun.net` y `expressturn` (fallaron)
-- [ ] Segundo proveedor TURN (propio o con cuenta): hoy, si cae `evan-brass.net`, «Max Security» y «Private» no conectan
+- [x] TURN: `evan-brass.net` asigna relay pero no pasa datos (quitado). `free.expressturn.com` responde y pasa datos (cuenta gratuita, credenciales visibles en el código)
+- [x] «Probar relays» comprueba que pasan datos, no solo que se asigna un relay
+- [ ] Segundo proveedor TURN: hoy, si cae ExpressTURN, «Max Security» y «Private» no conectan
 - [x] Borrar `old/`, `demo/` e `indexNoCache3.html` (mismo origen que el chat)
 - [x] Retirar la confianza a una identidad (desde el menú del participante)
 - [x] Retirar la confianza a alguien que no está conectado (pestaña Contactos)

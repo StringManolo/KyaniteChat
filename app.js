@@ -28,21 +28,36 @@ const PIN_HASH_KEY = 'pin-hash-v1';
 
 const TURN_SERVERS = [
   { urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302','stun:global.stun.twilio.com:3478'] },
-  { urls:['turn:turn.evan-brass.net:3478?transport=udp','turn:turn.evan-brass.net:3478?transport=tcp','turns:turn.evan-brass.net:443?transport=tcp'],
-    username:'user', credential:'password' }
+  // Public on purpose: the site is static. Use a free account made only for this.
+  { urls:['turn:free.expressturn.com:3478?transport=udp','turn:free.expressturn.com:3478?transport=tcp'],
+    username:'000000002113760588', credential:'Xd3N6sqpwWz7cxswt6vW1ypvRXA=' }
 ];
 
-// Asks each relay for a candidate on its own, so a dead one cannot hide behind a working one.
+// A relay passes only if data really crosses it: two relay-only connections through that one URL.
 function testRelay(url, { username, credential }){
   return new Promise(done => {
-    let pc, timer;
-    const end = ok => { clearTimeout(timer); pc?.close(); done(ok); };
+    let a, b, timer;
+    const end = ok => { clearTimeout(timer); a?.close(); b?.close(); done(ok); };
     try {
-      pc = new RTCPeerConnection({ iceServers:[{ urls:url, username, credential }], iceTransportPolicy:'relay' });
-      timer = setTimeout(end, 8000, false);
-      pc.onicecandidate = e => { if (e.candidate?.candidate.includes(' typ relay')) end(true); };
-      pc.createDataChannel('t');
-      pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => end(false));
+      const config = { iceServers:[{ urls:url, username, credential }], iceTransportPolicy:'relay' };
+      a = new RTCPeerConnection(config);
+      b = new RTCPeerConnection(config);
+      timer = setTimeout(() => end(false), 15000);
+      // Candidates wait until the other side has its remote description.
+      let ready; const described = new Promise(r => ready = r);
+      a.onicecandidate = e => e.candidate && described.then(() => b.addIceCandidate(e.candidate)).catch(() => {});
+      b.onicecandidate = e => e.candidate && described.then(() => a.addIceCandidate(e.candidate)).catch(() => {});
+      const channel = a.createDataChannel('probe');
+      channel.onopen = () => channel.send('ping');
+      channel.onmessage = () => end(true);
+      b.ondatachannel = e => e.channel.onmessage = () => e.channel.send('pong');
+      (async () => {
+        await a.setLocalDescription(await a.createOffer());
+        await b.setRemoteDescription(a.localDescription);
+        await b.setLocalDescription(await b.createAnswer());
+        await a.setRemoteDescription(b.localDescription);
+        ready();
+      })().catch(() => end(false));
     } catch { end(false); }
   });
 }
