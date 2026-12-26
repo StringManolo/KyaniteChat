@@ -29,10 +29,7 @@ const PIN_HASH_KEY = 'pin-hash-v1';
 const TURN_SERVERS = [
   { urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302','stun:global.stun.twilio.com:3478'] },
   { urls:['turn:turn.evan-brass.net:3478?transport=udp','turn:turn.evan-brass.net:3478?transport=tcp','turns:turn.evan-brass.net:443?transport=tcp'],
-    username:'user', credential:'password' },
-  { urls:['turn:freestun.net:3478','turn:freestun.net:3478?transport=tcp'], username:'free', credential:'free' },
-  { urls:['turn:relay1.expressturn.com:3478?transport=tcp','turn:relay1.expressturn.com:3478?transport=udp'],
-    username:'ef0f8b5c7a2d3e4f', credential:'a1b2c3d4e5f6' }
+    username:'user', credential:'password' }
 ];
 
 // Asks each relay for a candidate on its own, so a dead one cannot hide behind a working one.
