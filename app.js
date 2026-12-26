@@ -732,20 +732,10 @@ class Room {
   }
 
   notify(title, body){
-    if (!state.settings.notifications) return;
-    if (!document.hidden) return;
-    if (Notification.permission === 'granted'){
-      new Notification(`${title}`, { body: body.slice(0,120), tag: this.id });
-    }
-    if (state.settings.sound){
-      try {
-        const ctx = new (window.AudioContext||window.webkitAudioContext)();
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.connect(g); g.connect(ctx.destination);
-        o.frequency.value = 660; g.gain.value = 0.05;
-        o.start(); setTimeout(() => { o.stop(); ctx.close(); }, 120);
-      } catch{}
-    }
+    if (state.settings.sound) playMessageSound();
+    if (!state.settings.notifications || !document.hidden) return;
+    // Android Chrome throws on this constructor.
+    try { if (Notification.permission === 'granted') new Notification(`${title}`, { body: body.slice(0,120), tag: this.id }); } catch{}
   }
 
   startIcePoll(){
@@ -837,6 +827,26 @@ class Room {
 }
 
 /* ============ VIRTUAL LIST ============ */
+// Browsers only allow audio after a tap or a key press, so the first one unlocks it.
+let audio, chime;
+function unlockSound(){
+  try {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+    chime ||= fetch('./message.wav').then(r => r.arrayBuffer()).then(b => audio.decodeAudioData(b)).catch(() => { chime = null; });
+  } catch{}
+}
+for (const type of ['pointerdown','keydown']) document.addEventListener(type, unlockSound, { capture:true });
+function playMessageSound(){
+  chime?.then(buffer => {
+    if (!buffer) return;
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audio.destination);
+    source.start();
+  });
+}
+
 class VirtualList {
   constructor(el, renderFn){
     this.el = el;

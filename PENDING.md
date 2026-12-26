@@ -73,3 +73,4 @@
 - [ ] Los vídeos parpadeaban y cambiaban de tamaño
 - [ ] «Hacer admin» quedaba fuera de la pantalla al tocar el nombre abajo
 - [ ] TURN con error 486 (cuota): cada ronda de señalización dejaba ofertas sin cerrar. Ahora se cierran y son 3 en vez de 10
+- [ ] Sonido al recibir mensajes (`message.wav`): falta probarlo en móvil, también en segundo plano
