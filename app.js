@@ -9,6 +9,7 @@ import { t, setLang, getLang, LANG_NAMES } from './i18n.js';
 import { joinRoom, selfId } from './modules/trystero-torrent.js';
 import { joinRoom as joinRoomNostr } from './modules/trystero-nostr.js';
 import { joinRoom as joinRoomMqtt } from './modules/trystero-mqtt.js';
+import { onionMode, joinOnion } from './modules/onion-transport.js';
 
 /* ============ CONSTANTES ============ */
 const APP_ID = 'p2p-chat-v3';
@@ -393,7 +394,9 @@ class Room {
     if (this.trysteroRoom) return;
     // Public rooms wait until the user picks a level, so opening the app exposes nothing there.
     if (this.isPublic() && !this.joined) return;
-    if (PRESETS[this.level].tor && !(await torReady())) return warn('Tor is not available, so the chat did not connect.');
+    // Served by kyanite-onion, Max Security rooms use onion services: no TURN, no signaling servers.
+    const onion = onionMode && PRESETS[this.level].tor && !this.isPublic();
+    if (!onion && PRESETS[this.level].tor && !(await torReady())) return warn('Tor is not available, so the chat did not connect.');
     if (this.trysteroRoom) return;
     this.status = 'connecting';
     UI.updateRoomStatus(this);
@@ -406,12 +409,12 @@ class Room {
       rtcConfig: { iceTransportPolicy: PRESETS[this.level].relay ? 'relay' : 'all' }
     };
 
-    const strategy = this.strategy || state.settings.strategy;
+    const strategy = onion ? 'onion' : (this.strategy !== 'onion' && this.strategy) || state.settings.strategy;
     const strategies = strategy === 'auto' ? ['torrent','nostr','mqtt'] : [strategy];
     let lastErr = null;
     for (const strat of strategies){
       try {
-        const fn = strat === 'torrent' ? joinRoom : strat === 'nostr' ? joinRoomNostr : joinRoomMqtt;
+        const fn = strat === 'onion' ? (c, n) => joinOnion(c, n, localStorage.getItem('kc-onion-' + n.toLowerCase())) : strat === 'torrent' ? joinRoom : strat === 'nostr' ? joinRoomNostr : joinRoomMqtt;
         this.trysteroRoom = fn(cfg, this.name);
         this.strategy = strat;
         Logger.ok('conn', `Signaling OK via ${strat}`);

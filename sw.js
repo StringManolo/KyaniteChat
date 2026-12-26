@@ -1,5 +1,6 @@
-const CACHE = 'kyanite-chat-v53';
+const CACHE = 'kyanite-chat-v54';
 const ASSETS = [
+  './modules/onion-transport.js',
   './icon-192.png',
   './icon-512.png',
   './strings.js',
@@ -21,6 +22,7 @@ self.addEventListener('activate', e => {
   );
 });
 self.addEventListener('fetch', e => {
+  if (new URL(e.request.url).pathname.startsWith('/api/')) return; // kyanite-onion, never cached
   const { request } = e;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
