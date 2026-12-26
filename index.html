@@ -59,6 +59,7 @@ margin-bottom:3px;font-variant-numeric:tabular-nums}
 padding:2px 8px;max-width:100%;text-align:center;margin-left:auto;margin-right:auto}
 .msg .status{font-size:.75em;color:var(--muted);margin-left:6px}
 .msg img,.msg video{max-width:100%;border-radius:8px;margin-top:4px;display:block}
+.msg video{width:260px;aspect-ratio:16/9;background:#000}
 .msg a{color:var(--accent);text-decoration:none;word-break:break-all}
 .msg a:hover{text-decoration:underline}
 .msg .file{display:flex;align-items:center;gap:8px;margin-top:4px;padding:6px 8px;
@@ -170,7 +171,7 @@ border:2px dashed var(--accent);display:none;align-items:center;justify-content:
 z-index:10;font-size:1.1em;font-weight:600;color:var(--accent);pointer-events:none}
 .drop-overlay.on{display:flex}
 #peerMenu{position:fixed;background:var(--panel);border:1px solid var(--border);
-border-radius:10px;padding:6px;z-index:60;box-shadow:var(--shadow);min-width:200px}
+border-radius:10px;padding:6px;z-index:60;box-shadow:var(--shadow);min-width:200px;max-height:calc(100vh - 16px);overflow-y:auto}
 #peerMenu button{display:block;width:100%;text-align:left;padding:8px 10px;background:transparent;
 border:none;color:var(--text);font-size:.87em;border-radius:6px}
 #peerMenu button:hover{background:var(--hover)}

@@ -66,3 +66,9 @@
 - [x] Hacer cumplir la jerarquía de admins en el protocolo: los miembros reenvían la clave nueva a los admins que quien expulsa no supera, y un `grant` no puede bajar de rango. Probado en Node; falta en dispositivos. No cubre a un superior desconectado. Las expulsiones desde versiones anteriores se rechazan
 - [ ] Integrar en Kyanite Browser cuando esté lo bastante desarrollado para ejecutar la web y todos sus componentes
 - [ ] Con todo acabado: auditoría de seguridad completa, por IA y manual, independiente (MYSX es experimental; va dentro de AES-GCM)
+
+## Fallos vistos en móvil (arreglados, falta confirmar en dispositivos)
+
+- [ ] Tras minimizar, la sala no reconectaba hasta recargar la web
+- [ ] Los vídeos parpadeaban y cambiaban de tamaño
+- [ ] «Hacer admin» quedaba fuera de la pantalla al tocar el nombre abajo

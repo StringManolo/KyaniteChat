@@ -10525,7 +10525,7 @@ var room_default = (onPeer, onPeerLeave, onSelfLeave) => {
     }
   };
   const leave = async () => {
-    await sendLeave("");
+    await Promise.race([Promise.resolve().then(() => sendLeave("")).catch(() => {}), new Promise((r) => setTimeout(r, 500))]);
     await new Promise((res) => setTimeout(res, 99));
     entries(peerMap).forEach(([id, peer]) => {
       peer.destroy();

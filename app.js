@@ -404,6 +404,7 @@ class Room {
   isPublic(){ return DEFAULT_ROOMS.some(([n, p]) => n.toLowerCase() === this.id && p === this.password); }
 
   async connect(){
+    await this.leaving; // the library hands back the old room until it has fully left
     if (this.trysteroRoom) return;
     // Public rooms wait until the user picks a level, so opening the app exposes nothing there.
     if (this.isPublic() && !this.joined) return;
@@ -826,7 +827,7 @@ class Room {
     clearInterval(this.icePollTimer); this.icePollTimer = null;
     clearInterval(this.statsPollTimer); this.statsPollTimer = null;
     this.clearPeerWarn();
-    try { this.trysteroRoom?.leave?.(); } catch{}
+    try { this.leaving = Promise.resolve(this.trysteroRoom?.leave?.()).catch(() => {}); } catch{}
     this.trysteroRoom = null;
     this.peers.clear();
     this.netStats.clear();
@@ -850,6 +851,8 @@ class VirtualList {
     this.el.appendChild(this.spacer);
     this.scrollHost.addEventListener('scroll', () => this.onScroll(), { passive:true });
     this.raf = null;
+    this.spacer.addEventListener('loadedmetadata', () => this.onScroll(), true);
+    this.spacer.addEventListener('load', () => this.onScroll(), true);
   }
   setItems(items){
     const wasAtBottom = this.isAtBottom();
@@ -868,23 +871,31 @@ class VirtualList {
   indexAt(y){ let h=0; for (let i=0;i<this.items.length;i++){ const hh=this.getH(i); if (y < h+hh) return i; h += hh; } return this.items.length; }
   onScroll(){ if (this.raf) return; this.raf = requestAnimationFrame(() => { this.raf=null; this.render(); }); }
   render(){
-    if (!this.items.length){ this.spacer.innerHTML=''; return; }
+    if (!this.items.length){ this.spacer.innerHTML=''; this.wrapper = null; return; }
     const scrollTop = this.scrollHost.scrollTop;
     const viewH = this.scrollHost.clientHeight;
     const start = Math.max(0, this.indexAt(scrollTop) - 8);
     const end = Math.min(this.items.length, this.indexAt(scrollTop + viewH) + 8);
     const totalH = this.totalH();
     this.spacer.style.height = totalH + 'px';
-    const frag = document.createDocumentFragment();
-    const wrapper = document.createElement('div');
+    if (this.wrapper?.parentNode !== this.spacer){
+      this.wrapper = document.createElement('div');
+      this.spacer.replaceChildren(this.wrapper);
+    }
+    const wrapper = this.wrapper;
     wrapper.style.transform = `translateY(${this.offsetOf(start)}px)`;
+    // Replacing an unchanged node would reload its video, so only changed ones are swapped.
+    const old = new Map([...wrapper.children].map(n => [n.dataset.id, n]));
+    const next = [];
     for (let i = start; i < end; i++){
       const node = this.renderFn(this.items[i], i);
-      if (node) frag.appendChild(node);
+      if (!node) continue;
+      node.kcHtml = node.outerHTML;
+      const kept = old.get(node.dataset.id);
+      next.push(kept?.kcHtml === node.kcHtml ? kept : node);
     }
-    wrapper.appendChild(frag);
-    this.spacer.innerHTML = '';
-    this.spacer.appendChild(wrapper);
+    for (const n of [...wrapper.children]) if (!next.includes(n)) n.remove();
+    next.forEach((n, i) => { if (wrapper.children[i] !== n) wrapper.insertBefore(n, wrapper.children[i] || null); });
     requestAnimationFrame(() => {
       const kids = wrapper.children;
       for (let i = 0; i < kids.length; i++){
@@ -1002,7 +1013,7 @@ const UI = {
       } else {
         let media = '';
         if (m.file.isImage && m.file.url) media = `<img src="${m.file.url}" alt="${escapeHtml(m.file.name)}">`;
-        else if (m.file.isVideo && m.file.url) media = `<video controls src="${m.file.url}"></video>`;
+        else if (m.file.isVideo && m.file.url) media = `<video controls preload="metadata" src="${m.file.url}"></video>`;
         const dl = m.file.url ? `<a href="${m.file.url}" download="${escapeHtml(m.file.name)}"><button>↓</button></a>` : '';
         d.innerHTML = meta + `<div class="file"><span><span class="ic ic-clip" aria-hidden="true"></span></span><span style="flex:1">${escapeHtml(m.file.name)}<br><small>${fmtBytes(m.file.size)}</small></span>${dl}</div>` + media;
       }
@@ -1142,6 +1153,8 @@ const UI = {
       <button id="pmSave">${t('save_contact')}</button>
       <button id="pmCopyId">${t('copy_peer_id')}</button>`;
     document.body.appendChild(menu);
+    // Buttons are added after this, some of them later, so place it again whenever it grows.
+    new ResizeObserver(() => { menu.style.top = Math.max(8, Math.min(evt.clientY, window.innerHeight - menu.offsetHeight - 8)) + 'px'; }).observe(menu);
     const close = () => menu.remove();
     document.getElementById('pmSas').onclick = () => { close(); UI.renderSAS(peerId); document.getElementById('sasDialog').showModal(); };
     document.getElementById('pmSave').onclick = async () => {
@@ -1873,6 +1886,22 @@ async function init(){
   window.addEventListener('online', () => {
     Logger.info('net', 'Conexión de red restaurada');
     for (const r of state.rooms.values()) r.flushPending();
+  });
+  // Phones freeze hidden tabs and the connections die. Rejoin the rooms left without a live peer.
+  let hiddenAt = 0;
+  const revive = () => {
+    for (const r of state.rooms.values()){
+      const live = r.trysteroRoom?.getPeers?.();
+      if (!live || r.strategy === 'onion' || Object.values(live).some(pc => pc.connectionState === 'connected')) continue;
+      r.disconnect();
+      r.connect().catch(e => Logger.warn('conn', 'Reconnect failed', e.message));
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden){ hiddenAt = Date.now(); return; }
+    if (!hiddenAt || Date.now() - hiddenAt < 10000) return;
+    revive();
+    setTimeout(revive, 35000); // a dead connection can still look alive right after waking
   });
   window.addEventListener('offline', () => Logger.warn('net', 'Sin conexión de red'));
   window.addEventListener('beforeunload', () => {
