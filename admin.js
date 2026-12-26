@@ -48,6 +48,7 @@ async function move(room, st, secret, epoch, before){
   await before?.(); // still under the old room key
   room.password = secret;
   await room.persistRoom();
+  globalThis.dispatchEvent?.(new Event('kc-rekey'));
   room.disconnect();
   setTimeout(() => room.connect(), 1000);
 }

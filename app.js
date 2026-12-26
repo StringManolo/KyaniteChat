@@ -560,8 +560,14 @@ class Room {
     if (['iam','askAdmin','myAdmin','grant','rekey','relay'].includes(payload.t)){
       await adminHandle(this, payload, peerId, peer).catch(e => Logger.warn('admin', e.message));
     } else if (payload.t === 'id' && peer.kem){
-      try { peer.signed = await verify(payload, await peer.kem.ready + '|' + peerId); UI.updateRoomStatus(this); UI.renderMessages(); this.flushPending(); }
-      catch(e){ Logger.warn('id', `Signature rejected: ${e.message}`); }
+      try {
+        const known = peer.signed;
+        peer.signed = await verify(payload, await peer.kem.ready + '|' + peerId); UI.updateRoomStatus(this); UI.renderMessages(); this.flushPending();
+        // Everyone reconnects after a key change, which has its own sound.
+        if (!allowed(this, peer)) playSound('alert');
+        else if (!known && Date.now() - keyChangedAt > 10000) playSound('connected');
+      }
+      catch(e){ Logger.warn('id', `Signature rejected: ${e.message}`); playSound('alert'); }
     } else if (payload.t === 'dm'){
       const who = peer.nickname || peerId.slice(0,6);
       if (/^dm-[a-z0-9]+$/.test(payload.room) && Object.hasOwn(PRESETS, payload.level) &&
@@ -579,7 +585,7 @@ class Room {
       try {
         const out = await (await peer.hs).onReveal(payload.r, this.trysteroRoom.getPeers()[peerId]);
         peer.sas = out.sas; peer.pubRaw = out.pub;
-      } catch(e){ Logger.warn('sas', `Verification failed: ${e.message}`); }
+      } catch(e){ Logger.warn('sas', `Verification failed: ${e.message}`); playSound('alert'); }
       this.peers.set(peerId, peer);
       UI.updateRoomStatus(this);
     } else if (payload.t === 'nick'){
@@ -669,6 +675,7 @@ class Room {
       ts: Date.now(), status: this.hasRecipient() ? 'sent' : 'pending',
       encrypted: !!this.password, nickname: this.nickname };
     this.messages.push(msg);
+    playSound('sent');
     await this.persistMessage(msg);
     UI.renderMessages();
     if (!this.hasRecipient()) return msg;
@@ -700,6 +707,7 @@ class Room {
     const msg = { id, self:true, type:'file', ts: Date.now(), status:'sent',
       encrypted: !!this.password, file: fileMeta, nickname: this.nickname };
     this.messages.push(msg);
+    playSound('sent');
     await this.persistMessage(msg);
     UI.renderMessages();
 
@@ -732,7 +740,7 @@ class Room {
   }
 
   notify(title, body){
-    if (state.settings.sound) playMessageSound();
+    playSound('message');
     if (!state.settings.notifications || !document.hidden) return;
     // Android Chrome throws on this constructor.
     try { if (Notification.permission === 'granted') new Notification(`${title}`, { body: body.slice(0,120), tag: this.id }); } catch{}
@@ -828,17 +836,23 @@ class Room {
 
 /* ============ VIRTUAL LIST ============ */
 // Browsers only allow audio after a tap or a key press, so the first one unlocks it.
-let audio, chime;
+const SOUNDS = ['message','connected','alert','key','sent'];
+let audio, keyChangedAt = 0;
+const loaded = new Map();
 function unlockSound(){
   try {
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
     if (audio.state !== 'running') audio.resume().catch(() => {});
-    chime ||= fetch('./message.wav').then(r => r.arrayBuffer()).then(b => audio.decodeAudioData(b)).catch(() => { chime = null; });
+    for (const name of SOUNDS){
+      if (loaded.has(name)) continue;
+      loaded.set(name, fetch(`./${name}.wav`).then(r => r.arrayBuffer()).then(b => audio.decodeAudioData(b)).catch(() => { loaded.delete(name); }));
+    }
   } catch{}
 }
 for (const type of ['pointerdown','keydown']) document.addEventListener(type, unlockSound, { capture:true });
-function playMessageSound(){
-  chime?.then(buffer => {
+function playSound(name){
+  if (!state.settings.sound) return;
+  loaded.get(name)?.then(buffer => {
     if (!buffer) return;
     const source = audio.createBufferSource();
     source.buffer = buffer;
@@ -846,6 +860,7 @@ function playMessageSound(){
     source.start();
   });
 }
+window.addEventListener('kc-rekey', () => { keyChangedAt = Date.now(); playSound('key'); });
 
 class VirtualList {
   constructor(el, renderFn){
