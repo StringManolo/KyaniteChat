@@ -45,8 +45,13 @@ export function joinOnion(cfg, name, peerAddress){
   async function post(to, a, d){
     const b = JSON.stringify({ r: tag, f: selfId, o: mine, to, a, d, ts: Date.now(), n: crypto.randomUUID() });
     const body = JSON.stringify({ b, m: hex(await crypto.subtle.sign('HMAC', key, enc.encode(b))) });
-    const r = await api('send?to=' + to, { method: 'POST', body });
-    if (!r.ok) throw new Error('onion peer unreachable');
+    // Tor circuits fail now and then. A repeated frame is dropped by its id on the other side.
+    for (let i = 0; i < 4; i++){
+      if ((await api('send?to=' + to, { method: 'POST', body })).ok) return;
+      if (a === 'ping' || a === 'hi' || a === 'bye') break;
+      await new Promise(ok => setTimeout(ok, 3000));
+    }
+    throw new Error('onion peer unreachable');
   }
   // One at a time per peer, so messages keep their order.
   const queued = (p, a, d) => (p.queue = p.queue.catch(() => {}).then(() => post(p.onion, a, d)));

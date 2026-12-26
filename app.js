@@ -218,12 +218,13 @@ class RateLimiter {
 
 /* ============ FILE RECEIVER ============ */
 class FileReceiver {
-  constructor(){ this.transfers = new Map(); }
+  // Onion rooms have no size or rate limits: no third-party relay to protect.
+  constructor(unlimited){ this.transfers = new Map(); this.unlimited = unlimited; }
   // Everything here comes from the other side: check it, and tie each transfer to its sender.
   start(id, meta, peerId){
     if (!isStr(id, 64) || this.transfers.has(id) || !isStr(meta?.name, 255) || typeof meta.mime !== 'string') return false;
-    if (!Number.isSafeInteger(meta.size) || meta.size < 0 || meta.size > MAX_FILE) return false;
-    if ([...this.transfers.values()].filter(t => t.peerId === peerId).length >= 3) return false;
+    if (!Number.isSafeInteger(meta.size) || meta.size < 0 || (!this.unlimited() && meta.size > MAX_FILE)) return false;
+    if (!this.unlimited() && [...this.transfers.values()].filter(t => t.peerId === peerId).length >= 3) return false;
     this.transfers.set(id, { name: meta.name, mime: meta.mime, size: meta.size, peerId,
       total: Math.ceil(meta.size / CHUNK_SIZE), chunks:[], received:0 });
     return true;
@@ -317,7 +318,7 @@ class Room {
     this.rateLimiter = new RateLimiter(RATE_LIMIT.max, RATE_LIMIT.window);
     this.typingLimiter = new RateLimiter(10, RATE_LIMIT.window);
     this.lastTyping = 0;
-    this.fileReceiver = new FileReceiver();
+    this.fileReceiver = new FileReceiver(() => this.strategy === 'onion');
     this.typingTimeout = null;
     this.strategy = opts.strategy || null;
     this.icePollTimer = null;
@@ -460,7 +461,7 @@ class Room {
         if (payload.d) payload = await this.peers.get(peerId).kem.open(payload);
         payload = await cryptoClient.decrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, payload.iv, payload.data);
       } catch(e){ return Logger.warn('ctrl', `Rejected control message: ${e.message}`); }
-      if (!(payload.t === 'typing' ? this.typingLimiter : this.rateLimiter).check(peerId)) return;
+      if (this.strategy !== 'onion' && !(payload.t === 'typing' ? this.typingLimiter : this.rateLimiter).check(peerId)) return;
       await this.handleControl(payload, peerId);
     });
 
@@ -604,7 +605,7 @@ class Room {
     }
     const chunk = env.t === 'file-chunk' && this.fileReceiver.chunk(env.id, env.index, env.data, peerId);
     if (chunk) return;
-    if (!this.rateLimiter.check(peerId)){ Logger.warn('msg', `Rate limit para ${peerId.slice(0,6)}`); return; }
+    if (this.strategy !== 'onion' && !this.rateLimiter.check(peerId)){ Logger.warn('msg', `Rate limit para ${peerId.slice(0,6)}`); return; }
     // A repeated id would overwrite a stored message.
     if (['text','file-start','file-end'].includes(env.t) && (!isStr(env.id, 64) || this.messages.some(m => m.id === env.id))) return;
     const ts = Number.isFinite(env.ts) ? env.ts : Date.now();
@@ -664,7 +665,8 @@ class Room {
 
   async sendFile(file){
     if (!this.hasRecipient()){ Logger.warn('file','Sin peers'); return; }
-    if (file.size > MAX_FILE){ alert(tr('Files up to {size} can be sent.', { size: fmtBytes(MAX_FILE) })); return; }
+    const onion = this.strategy === 'onion';
+    if (!onion && file.size > MAX_FILE){ alert(tr('Files up to {size} can be sent.', { size: fmtBytes(MAX_FILE) })); return; }
     const id = crypto.randomUUID();
     const meta = { name: file.name, size: file.size, mime: file.type || 'application/octet-stream' };
     Logger.info('file', `Enviando ${meta.name} (${fmtBytes(meta.size)})`);
@@ -686,19 +688,23 @@ class Room {
 
     const start = await cryptoClient.encrypt(this.id, this.password||'', 'p2p-chat-v1:'+this.name,
       { t:'file-start', id, meta, ts: msg.ts });
-    this.sendRaw(start);
-    const buf = await file.arrayBuffer();
-    const chunks = Math.ceil(buf.byteLength / CHUNK_SIZE);
-    for (let i = 0; i < chunks; i++){
-      const slice = buf.slice(i*CHUNK_SIZE, (i+1)*CHUNK_SIZE);
-      const payload = await cryptoClient.encrypt(this.id, this.password||'', 'p2p-chat-v1:'+this.name,
-        { t:'file-chunk', id, index:i, data: b64e(slice) });
-      this.sendRaw(payload);
-      await new Promise(r => setTimeout(r, 5));
+    // Over onion each part waits for the previous one, so a large file is not queued in memory.
+    const put = async p => { const sent = this.sendRaw(p); if (onion) await sent; };
+    try {
+      await put(start);
+      const chunks = Math.ceil(file.size / CHUNK_SIZE);
+      for (let i = 0; i < chunks; i++){
+        const slice = await file.slice(i*CHUNK_SIZE, (i+1)*CHUNK_SIZE).arrayBuffer();
+        await put(await cryptoClient.encrypt(this.id, this.password||'', 'p2p-chat-v1:'+this.name,
+          { t:'file-chunk', id, index:i, data: b64e(slice) }));
+        if (!onion) await new Promise(r => setTimeout(r, 5));
+      }
+      await put(await cryptoClient.encrypt(this.id, this.password||'', 'p2p-chat-v1:'+this.name,
+        { t:'file-end', id, ts: Date.now() }));
+    } catch(e){
+      Logger.err('file', `Envío interrumpido: ${meta.name}`, e.message);
+      alert(tr('The file could not be sent: {name}', { name: meta.name }));
     }
-    const end = await cryptoClient.encrypt(this.id, this.password||'', 'p2p-chat-v1:'+this.name,
-      { t:'file-end', id, ts: Date.now() });
-    this.sendRaw(end);
   }
 
   notify(title, body){

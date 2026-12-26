@@ -1,6 +1,7 @@
 // Longer texts, keyed by the English sentence. Missing entries stay in English.
 import { getLang } from './i18n.js';
 const EXTRA = { es: {
+ "The file could not be sent: {name}": "No se pudo enviar el archivo: {name}",
  "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "Tor obligatorio · solo relay TURN · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (no poscuántico)",
  "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "Solo relay TURN · mismo cifrado de mensajes que Max Security · contraseñas guardadas sin cifrar en este dispositivo",
  "No Tor check · direct WebRTC or TURN · same message encryption as Max Security · passwords stored unencrypted": "Sin comprobación de Tor · WebRTC directo o TURN · mismo cifrado de mensajes que Max Security · contraseñas guardadas sin cifrar",
@@ -89,6 +90,7 @@ const EXTRA = { es: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Conecta directo cuando puede. La gente de tus salas puede ver tu IP."
 },
 de: {
+ "The file could not be sent: {name}": "Die Datei konnte nicht gesendet werden: {name}",
  "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "Tor erforderlich · nur TURN-Relay · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (nicht post-quantensicher)",
  "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "Nur TURN-Relay · gleiche Nachrichtenverschlüsselung wie Max Security · Passwörter unverschlüsselt auf diesem Gerät",
  "No Tor check · direct WebRTC or TURN · same message encryption as Max Security · passwords stored unencrypted": "Keine Tor-Prüfung · direktes WebRTC oder TURN · gleiche Nachrichtenverschlüsselung wie Max Security · Passwörter unverschlüsselt",
@@ -177,6 +179,7 @@ de: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Verbindet nach Möglichkeit direkt. Personen in deinen Räumen können deine IP sehen."
 },
 zh: {
+ "The file could not be sent: {name}": "文件发送失败：{name}",
  "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "必须使用 Tor · 仅 TURN 中继 · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor：X25519 ntor、AES（非后量子）",
  "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "仅 TURN 中继 · 消息加密与 Max Security 相同 · 密码未加密保存在本设备",
  "No Tor check · direct WebRTC or TURN · same message encryption as Max Security · passwords stored unencrypted": "不检查 Tor · 直连 WebRTC 或 TURN · 消息加密与 Max Security 相同 · 密码未加密保存",
@@ -265,6 +268,7 @@ zh: {
  "Connects directly when possible. People in your rooms can see your IP address.": "尽可能直接连接。房间内的人能看到你的 IP 地址。"
 },
 ru: {
+ "The file could not be sent: {name}": "Не удалось отправить файл: {name}",
  "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "Обязателен Tor · только реле TURN · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 МиБ · Tor: X25519 ntor, AES (не постквантовый)",
  "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "Только реле TURN · то же шифрование сообщений, что в Max Security · пароли хранятся на устройстве без шифрования",
  "No Tor check · direct WebRTC or TURN · same message encryption as Max Security · passwords stored unencrypted": "Без проверки Tor · прямой WebRTC или TURN · то же шифрование сообщений, что в Max Security · пароли без шифрования",
