@@ -61,6 +61,6 @@
 - [ ] Perfiles que combinen Tor, relay y guardado; Tor o proxy propio en otros sistemas
 - [ ] Entregar la clave nueva a desconectados tras una expulsión
 - [ ] Que dos expulsiones simultáneas no partan la sala
-- [ ] Hacer cumplir la jerarquía de admins en el protocolo, no solo en la interfaz
+- [x] Hacer cumplir la jerarquía de admins en el protocolo: los miembros reenvían la clave nueva a los admins que quien expulsa no supera, y un `grant` no puede bajar de rango. Probado en Node; falta en dispositivos. No cubre a un superior desconectado. Las expulsiones desde versiones anteriores se rechazan
 - [ ] Integrar en Kyanite Browser cuando esté lo bastante desarrollado para ejecutar la web y todos sus componentes
 - [ ] Con todo acabado: auditoría de seguridad completa, por IA y manual, independiente (MYSX es experimental; va dentro de AES-GCM)

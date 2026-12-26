@@ -29,6 +29,10 @@ async function path(id, root, chain){
   }
   return fps;
 }
+// What a superior can check without sharing a session with the signer.
+const relayed = (id, epoch, secret) => `relay|${id}|${epoch}|${secret}`;
+const below = (path, boss) => path.length > boss.length && boss.every((f, i) => path[i] === f);
+const fresh = (p, st) => Number.isSafeInteger(p.epoch) && p.epoch > st.epoch && typeof p.secret === 'string' && p.secret.length >= 32;
 async function me(id){
   const st = load(id);
   if (!st?.seeds) return null;
@@ -39,8 +43,9 @@ export async function announce(room, peerId, binding){
   const a = await me(room.id);
   if (a) room.sendCtrl({ t:'iam', chain: a.st.chain, sig: sign(a.seeds, `${binding}|${selfId}|iam`) }, peerId);
 }
-async function move(room, st, secret, epoch){
+async function move(room, st, secret, epoch, before){
   save(room.id, { ...st, epoch });
+  await before?.(); // still under the old room key
   room.password = secret;
   await room.persistRoom();
   room.disconnect();
@@ -66,15 +71,31 @@ export async function handle(room, p, peerId, peer){
     const a = await me(room.id), fp = String(p.fp);
     if (a) room.sendCtrl({ t:'grant', chain: [...a.st.chain, { fp, sig: sign(a.seeds, link(room.id, st.root, fp)) }] }, peerId);
   } else if (p.t === 'grant' && peer.admin && st.seeds){
+    // A grant never lowers the rank I already hold.
+    if (await me(room.id) && !(p.chain.length < st.chain.length)) return;
     const fps = await path(room.id, st.root, p.chain);
     if (fps.at(-1) !== await fpOf(await reveal(st.seeds))) return;
     save(room.id, { ...st, chain: p.chain });
     for (const [id, other] of room.peers) if (other.kem) await announce(room, id, await other.kem.ready);
     alert(tr('You are now an admin of {room}.', { room: room.name }));
   } else if (p.t === 'rekey'){
-    await admin(p.chain, p.sig, `rekey|${p.epoch}|${p.secret}`);
-    if (Number.isSafeInteger(p.epoch) && p.epoch > st.epoch && typeof p.secret === 'string' && p.secret.length >= 32)
-      await move(room, st, p.secret, p.epoch);
+    const fps = await admin(p.chain, p.sig, `rekey|${p.epoch}|${p.secret}`);
+    if (await verify(p.tsig, relayed(room.id, p.epoch, p.secret)) !== fps.at(-1)) throw new Error('rekey cannot be relayed');
+    if (!fresh(p, st)) return;
+    // Pass the key to every admin the signer does not outrank, so none can be left behind.
+    const { chain, tsig, secret, epoch } = p;
+    await move(room, st, secret, epoch, async () => {
+      for (const [id, other] of room.peers)
+        if (other.admin && other.admin.at(-1) !== fps.at(-1) && !below(other.admin, fps))
+          await room.sendCtrl({ t:'relay', chain, tsig, secret, epoch }, id);
+    });
+  } else if (p.t === 'relay'){
+    const fps = await path(room.id, st.root, p.chain);
+    if (await verify(p.tsig, relayed(room.id, p.epoch, p.secret)) !== fps.at(-1)) throw new Error('not an admin');
+    const a = await me(room.id);
+    // Only for admins the signer could not have expelled.
+    if (!a || a.fps.at(-1) === fps.at(-1) || below(a.fps, fps) || !fresh(p, a.st)) return;
+    await move(room, a.st, p.secret, p.epoch);
   }
 }
 async function expel(room, target){
@@ -84,7 +105,7 @@ async function expel(room, target){
   for (const [id, peer] of room.peers){
     if (id === target || !peer.kem) continue;
     const binding = await peer.kem.ready;
-    await room.sendCtrl({ t:'rekey', secret, epoch, chain: a.st.chain, sig: sign(a.seeds, `${binding}|${selfId}|rekey|${epoch}|${secret}`) }, id);
+    await room.sendCtrl({ t:'rekey', secret, epoch, chain: a.st.chain, tsig: sign(a.seeds, relayed(room.id, epoch, secret)), sig: sign(a.seeds, `${binding}|${selfId}|rekey|${epoch}|${secret}`) }, id);
   }
   const invite = `kchat://argon.kyanite/#v1.${b64u(room.id)}.${b64u(secret)}.${room.level}.${a.st.root}`;
   await move(room, a.st, secret, epoch);
@@ -94,7 +115,7 @@ export async function adminMenu(room, peerId, menu, close){
   const a = await me(room.id), peer = room.peers.get(peerId);
   if (!a || !peer) return;
   // Only people below you: ordinary members and admins whose chain goes through yours.
-  if (peer.admin && !(peer.admin.length > a.fps.length && a.fps.every((f, i) => peer.admin[i] === f))) return;
+  if (peer.admin && !below(peer.admin, a.fps)) return;
   const add = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { close(); fn(); }; menu.appendChild(b); };
   if (!peer.admin) add(t('make_admin'), () => { peer.asked = true; room.sendCtrl({ t:'askAdmin' }, peerId); });
   add(t('expel'), () => { if (confirm(t('expel_confirm'))) expel(room, peerId); });

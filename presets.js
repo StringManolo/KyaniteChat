@@ -97,7 +97,7 @@ section('Identity', [
 section('Admins', [
   'Whoever creates a room with “Generate password and invitation” is its first admin. Older rooms and the public rooms have none.',
   'In a participant’s menu an admin can make someone an admin, or expel them. Expelling changes the room key. Members who were offline need the new invitation.',
-  'You can only expel people below you. The app enforces this order: an admin using a modified app could ignore it, so appoint only people you trust.',
+  'You can only expel people below you. If an admin with a modified app tries to leave a superior out, other members pass that superior the new key. This only works while the superior is connected, so appoint only people you trust.',
   'Do not expel from two devices at the same time, or the room can split in two.',
   'Admin keys live on this device. If you delete its data you stop being admin.'
 ]);

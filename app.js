@@ -449,7 +449,7 @@ class Room {
         if (!early.includes(p.t) && !['id','nick'].includes(p.t) && !allowed(this, this.peers.get(to))) return;
       if (early.includes(p.t) || !kem) return early.includes(p.t) && sendCtrl(box, to);
       const sent = kem.seal(box, b => sendCtrl(b, to));
-      if (p.t === 'rekey') await sent;
+      if (p.t === 'rekey' || p.t === 'relay') await sent;
     }).catch(e => Logger.warn('ctrl', e.message));
 
     let inbox = Promise.resolve();
@@ -544,7 +544,7 @@ class Room {
   async handleControl(payload, peerId){
     const peer = this.peers.get(peerId) || {};
     if (!['hello','ct','commit','reveal','id','nick'].includes(payload.t) && !allowed(this, peer)) return;
-    if (['iam','askAdmin','myAdmin','grant','rekey'].includes(payload.t)){
+    if (['iam','askAdmin','myAdmin','grant','rekey','relay'].includes(payload.t)){
       await adminHandle(this, payload, peerId, peer).catch(e => Logger.warn('admin', e.message));
     } else if (payload.t === 'id' && peer.kem){
       try { peer.signed = await verify(payload, await peer.kem.ready + '|' + peerId); UI.updateRoomStatus(this); UI.renderMessages(); this.flushPending(); }

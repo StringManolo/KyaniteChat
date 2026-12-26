@@ -1,4 +1,4 @@
-const CACHE = 'kyanite-chat-v57';
+const CACHE = 'kyanite-chat-v58';
 const ASSETS = [
   './modules/onion-transport.js',
   './icon-192.png',
