@@ -1,7 +1,10 @@
 import { tr, localize } from './strings.js';
 import { onionMode } from './modules/onion-transport.js';
 export const PRESETS = {
-  max: { name: onionMode ? 'Max Security (onion)' : 'Max Security (with TURN)', tor:true, relay:true, save:false,
+  onion: { name:'Max Security (onion)', tor:true, relay:true, save:false,
+    plain:'Connects through Tor onion services, with no relay or signaling servers. Never stores new passwords. Chat between two, for now.',
+    tech:'Tor onion services · no TURN · same message encryption as Max Security' },
+  max: { name:'Max Security (with TURN)', tor:true, relay:true, save:false,
     plain:'Hides your IP with Tor and never stores new passwords. If Tor is not working, it does not connect. Slowest.',
     tech:'Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)' },
   balanced: { name:'Private', tor:false, relay:true, save:true,
@@ -11,12 +14,23 @@ export const PRESETS = {
     plain:'Connects directly when possible. People in your rooms can see your IP address.',
     tech:'No Tor check · direct WebRTC or TURN · same message encryption as Max Security · passwords stored unencrypted' }
 };
-let id = 'max';
-try { id = localStorage.getItem('kc-preset') || id; } catch {}
-if (!Object.hasOwn(PRESETS, id)) id = 'max';
+// The onion level needs kyanite-onion beside the page.
+export const usable = key => key !== 'onion' || onionMode;
+export const best = onionMode ? 'onion' : 'max';
+let id = best;
+try {
+  id = localStorage.getItem('kc-preset') || id;
+  // Under kyanite-onion, "max" used to mean onion: keep that meaning once.
+  if (onionMode && !localStorage.getItem('kc-levels')){ if (id === 'max') id = 'onion'; localStorage.setItem('kc-preset', id); localStorage.setItem('kc-levels', '2'); }
+} catch {}
+if (!Object.hasOwn(PRESETS, id) || !usable(id)) id = best;
 export const preset = { ...PRESETS[id], id };
 const select = document.querySelector('#newChatForm [name=level]');
-for (const [key, p] of Object.entries(PRESETS)) select.add(new Option(p.name, key, key === id, key === id));
+for (const [key, p] of Object.entries(PRESETS)){
+  const o = new Option(p.name, key, key === id, key === id);
+  if (!usable(key)){ o.disabled = true; o.textContent = `${p.name} — ${tr('only in KyaniteDesktop')}`; }
+  select.add(o);
+}
 
 // Succeeds only if this browser can reach an onion service. Every failure means "no Tor".
 let tor = false;
@@ -62,6 +76,7 @@ for (const [key, p] of Object.entries(PRESETS)){
   b.append(el('strong', p.name), el('div', p.plain), el('small', p.tech));
   if (key === id) b.append(el('em', '(selected)'));
   b.onclick = () => { try { localStorage.setItem('kc-preset', key); } catch {} location.reload(); };
+  if (!usable(key)){ b.disabled = true; b.style.opacity = '.5'; b.append(el('div', 'only in KyaniteDesktop')); }
   dlg.append(b);
 }
 const section = (title, items) => {

@@ -378,7 +378,7 @@ class Room {
       const keep = state.settings.savePasswords && (PRESETS[this.level].save || localStorage.getItem('kc-remember') === '1');
       await db.put('rooms', {
         id: this.id, name: this.name,
-        level: this.level, only: this.only,
+        level: this.level, lv: 2, only: this.only,
         password: keep ? this.password : '', locked: !!this.password && !keep,
         nickname: this.nickname, strategy: this.strategy, createdAt: this.createdAt
       });
@@ -409,7 +409,9 @@ class Room {
     // Public rooms wait until the user picks a level, so opening the app exposes nothing there.
     if (this.isPublic() && !this.joined) return;
     // Served by kyanite-onion, Max Security rooms use onion services: no TURN, no signaling servers.
-    const onion = onionMode && PRESETS[this.level].tor && !this.isPublic();
+    const onion = this.level === 'onion' && onionMode && !this.isPublic();
+    // Never fall back to TURN on its own.
+    if (this.level === 'onion' && !onion) return warn('The onion level needs KyaniteDesktop and a room with a password, so the chat did not connect.');
     if (!onion && PRESETS[this.level].tor && !(await torReady())) return warn('Tor is not available, so the chat did not connect.');
     if (this.trysteroRoom) return;
     this.status = 'connecting';
@@ -1542,7 +1544,7 @@ async function restoreSavedRooms(){
     // Without its key this would silently join the public room of the same name.
     if (s.locked || (s.locked === undefined && !s.password && !PRESETS[s.level]?.save)) continue;
     try {
-      const r = new Room(s.id, s.name, s.password || '', s.nickname, { strategy: s.strategy, createdAt: s.createdAt, level: s.level, only: s.only });
+      const r = new Room(s.id, s.name, s.password || '', s.nickname, { strategy: s.strategy, createdAt: s.createdAt, level: onionMode && s.level === 'max' && !s.lv ? 'onion' : s.level, only: s.only });
       await r.init();
       state.rooms.set(s.id, r);
     } catch(e){ Logger.warn('app', `Fallo restaurando "${s.name}"`, e.message); }

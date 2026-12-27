@@ -1,4 +1,5 @@
 // Room admins. The invitation carries the creator's admin fingerprint; every other admin holds a signed chain from it.
+import { myOnion } from './modules/onion-transport.js';
 import { sign, verify, newSeeds } from './modules/identity.js';
 import { protect, reveal } from './modules/vault.js';
 import { t } from './i18n.js';
@@ -108,7 +109,8 @@ async function expel(room, target){
     const binding = await peer.kem.ready;
     await room.sendCtrl({ t:'rekey', secret, epoch, chain: a.st.chain, tsig: sign(a.seeds, relayed(room.id, epoch, secret)), sig: sign(a.seeds, `${binding}|${selfId}|rekey|${epoch}|${secret}`) }, id);
   }
-  const invite = `kchat://argon.kyanite/#v1.${b64u(room.id)}.${b64u(secret)}.${room.level}.${a.st.root}`;
+  const invite = `kchat://argon.kyanite/#v1.${b64u(room.id)}.${b64u(secret)}.${room.level}.${a.st.root}`
+    + (room.level === 'onion' && (await myOnion()) ? '.' + (await myOnion()).replace('.onion', '') : '');
   await move(room, a.st, secret, epoch);
   prompt(tr('Send this new invitation to members who were offline'), invite);
 }

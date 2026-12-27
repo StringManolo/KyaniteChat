@@ -81,5 +81,7 @@
 - Aplazado: archivos grandes con contraseña maestra y segundo proveedor TURN.
 - Siguiente: seguridad. El código de verificación ya incluye las claves de sesión post-cuánticas (falta probarlo en móviles).
 
+- [ ] Cuatro niveles (onion y «with TURN» separados): probar en KyaniteDesktop y en la web; las salas antiguas de Desktop deben seguir en onion
+
 ## Baja prioridad (muy a futuro)
 - [ ] Notificaciones (requiere un cambio pequeño en KyaniteAndroid)
