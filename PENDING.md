@@ -54,8 +54,7 @@
 - [ ] Direcciones por sala que sobrevivan a reinicios; invitación con varios miembros
 - [ ] Al existir, el nivel actual sigue como «Max Security (with TURN)»
 
-## Notificaciones y segundo plano
-- [ ] Notificaciones (requiere un cambio pequeño en KyaniteAndroid)
+## Segundo plano
 - [ ] Segundo plano con contraseña maestra (mantener la sesión desbloqueada)
 
 ## Más adelante
@@ -80,4 +79,7 @@
 - Confirmado en dispositivos: chat en «Private» por ExpressTURN, admins y expulsión.
 - Modo onion: probado con la red Tor real y funciona (la foto no se probó; se da por buena). Entra en la beta.
 - Aplazado: archivos grandes con contraseña maestra y segundo proveedor TURN.
-- Siguiente: notificaciones y segundo plano.
+- Siguiente: seguridad. El código de verificación ya incluye las claves de sesión post-cuánticas (falta probarlo en móviles).
+
+## Baja prioridad (muy a futuro)
+- [ ] Notificaciones (requiere un cambio pequeño en KyaniteAndroid)

@@ -580,10 +580,11 @@ class Room {
       await peer.kem.onCt(payload.c);
     } else if (payload.t === 'commit' && peer.hs){
       const r = (await peer.hs).onCommit(payload.c);
-      if (r) this.sendCtrl({ t:'reveal', r }, peerId);
+      // Sent only once our session keys are fixed: nobody can choose theirs after seeing it.
+      if (r){ await peer.kem.ready; this.sendCtrl({ t:'reveal', r }, peerId); }
     } else if (payload.t === 'reveal' && peer.hs){
       try {
-        const out = await (await peer.hs).onReveal(payload.r, this.trysteroRoom.getPeers()[peerId]);
+        const out = await (await peer.hs).onReveal(payload.r, this.trysteroRoom.getPeers()[peerId], await peer.kem.ready);
         peer.sas = out.sas; peer.pubRaw = out.pub;
       } catch(e){ Logger.warn('sas', `Verification failed: ${e.message}`); playSound('alert'); }
       this.peers.set(peerId, peer);
