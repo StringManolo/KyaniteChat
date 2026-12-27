@@ -14,9 +14,15 @@ The public rooms (Kyanite, Support) connect only after you tap **Join**. Never p
 ## Security levels
 | Level | Your IP | Stores room passwords |
 |---|---|---|
-| Max Security (default) | Requires Tor, relay only | No, unless you choose to |
+| Max Security (onion) | Hidden behind Tor onion services | No, unless you choose to |
+| Max Security (with TURN) | Requires Tor, relay only | No, unless you choose to |
 | Private | Hidden from members, visible to relay and signaling servers | Yes |
 | Fast | Visible to members | Yes |
+
+Max Security (onion) is the default in Kyanite Desktop: it uses no relay or signaling servers, and works between two people. Elsewhere the default is Max Security (with TURN).
+
+## Architecture
+![Kyanite Chat architecture](docs/kyanite-architecture.svg)
 
 ## Encryption
 - Room password: Argon2id, then AES-256-GCM + MYSX-256 (experimental).
@@ -25,7 +31,7 @@ The public rooms (Kyanite, Support) connect only after you tap **Join**. Never p
 - A master password encrypts saved rooms, contacts and messages, but not trusted identities, settings or logs.
 
 ## Limits
-Signaling (BitTorrent, Nostr, MQTT) and TURN relays are public third-party servers that can see timing and traffic size, and can disappear. **Diag → Test relays** checks them. A compromised device or a member copying messages is outside what the app can protect. The code is served by GitHub Pages, so whoever controls that account can change it. Files are limited to 50 MB.
+Signaling (BitTorrent, Nostr, MQTT) and TURN relays are public third-party servers that can see timing and traffic size, and can disappear. **Diag → Test relays** checks them. A compromised device or a member copying messages is outside what the app can protect. The code is served by GitHub Pages, so whoever controls that account can change it. Files are limited to 50 MB, except in onion rooms.
 
 ## Run or modify
 Serve the folder over HTTPS or localhost: `python3 -m http.server 8080`. Bundled modules are built from `src/` (see `src/BUILD.md`). Pending work: [PENDING.md](PENDING.md).

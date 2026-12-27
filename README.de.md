@@ -14,9 +14,15 @@ Die öffentlichen Räume (Kyanite, Support) verbinden erst nach **Beitreten**. P
 ## Sicherheitsstufen
 | Stufe | Deine IP | Speichert Raumpasswörter |
 |---|---|---|
-| Max Security (Standard) | Tor erforderlich, nur Relay | Nein, außer du willst es |
+| Max Security (onion) | Durch Tor-Onion-Dienste verborgen | Nein, außer du willst es |
+| Max Security (with TURN) | Tor erforderlich, nur Relay | Nein, außer du willst es |
 | Private | Vor Mitgliedern verborgen, für Relay- und Signaling-Server sichtbar | Ja |
 | Fast | Für Mitglieder sichtbar | Ja |
+
+Max Security (onion) ist in Kyanite Desktop der Standard: ohne Relay- und Signaling-Server, für zwei Personen. Sonst ist Max Security (with TURN) der Standard.
+
+## Architektur
+![Architektur von Kyanite Chat](docs/kyanite-architecture.svg)
 
 ## Verschlüsselung
 - Raumpasswort: Argon2id, dann AES-256-GCM + MYSX-256 (experimentell).
@@ -25,7 +31,7 @@ Die öffentlichen Räume (Kyanite, Support) verbinden erst nach **Beitreten**. P
 - Ein Master-Passwort verschlüsselt gespeicherte Räume, Kontakte und Nachrichten, aber nicht vertraute Identitäten, Einstellungen oder Logs.
 
 ## Grenzen
-Signaling (BitTorrent, Nostr, MQTT) und TURN-Relays sind öffentliche Server Dritter: Sie sehen Zeitpunkte und Datenmengen und können verschwinden. **Diag → Relays testen** prüft die Relays. Ein kompromittiertes Gerät oder ein Mitglied, das Nachrichten kopiert, kann die App nicht verhindern. Der Code kommt von GitHub Pages: Wer dieses Konto kontrolliert, kann ihn ändern. Dateien sind auf 50 MB begrenzt.
+Signaling (BitTorrent, Nostr, MQTT) und TURN-Relays sind öffentliche Server Dritter: Sie sehen Zeitpunkte und Datenmengen und können verschwinden. **Diag → Relays testen** prüft die Relays. Ein kompromittiertes Gerät oder ein Mitglied, das Nachrichten kopiert, kann die App nicht verhindern. Der Code kommt von GitHub Pages: Wer dieses Konto kontrolliert, kann ihn ändern. Dateien sind auf 50 MB begrenzt, außer in Onion-Räumen.
 
 ## Ausführen oder ändern
 Den Ordner über HTTPS oder localhost ausliefern: `python3 -m http.server 8080`. Die gebündelten Module werden aus `src/` gebaut (siehe `src/BUILD.md`). Offene Aufgaben: [PENDING.md](PENDING.md).

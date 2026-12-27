@@ -14,9 +14,15 @@
 ## 安全级别
 | 级别 | 你的 IP | 保存房间密码 |
 |---|---|---|
-| Max Security（默认） | 必须使用 Tor，仅经中继 | 否，除非你选择保存 |
+| Max Security (onion) | 通过 Tor 洋葱服务隐藏 | 否，除非你选择保存 |
+| Max Security (with TURN) | 必须使用 Tor，仅经中继 | 否，除非你选择保存 |
 | Private | 对成员隐藏，中继和信令服务器可见 | 是 |
 | Fast | 成员可见 | 是 |
+
+在 Kyanite Desktop 中默认级别为 Max Security (onion)：不使用中继和信令服务器，仅支持两人聊天。在其他浏览器中默认级别为 Max Security (with TURN)。
+
+## 架构
+![Kyanite Chat 架构图](docs/kyanite-architecture.svg)
 
 ## 加密
 - 房间密码：Argon2id，然后 AES-256-GCM + MYSX-256（实验性）。
@@ -25,7 +31,7 @@
 - 主密码加密已保存的房间、联系人和消息，但不加密受信任的身份、设置和日志。
 
 ## 局限
-信令（BitTorrent、Nostr、MQTT）和 TURN 中继是第三方公共服务器：它们能看到时间和流量大小，也可能随时消失。**诊断 → 测试中继**可检查中继。应用无法保护已被入侵的设备，也无法阻止成员复制消息。代码由 GitHub Pages 提供，控制该账号的人可以修改它。文件上限为 50 MB。
+信令（BitTorrent、Nostr、MQTT）和 TURN 中继是第三方公共服务器：它们能看到时间和流量大小，也可能随时消失。**诊断 → 测试中继**可检查中继。应用无法保护已被入侵的设备，也无法阻止成员复制消息。代码由 GitHub Pages 提供，控制该账号的人可以修改它。文件上限为 50 MB，洋葱房间除外。
 
 ## 运行或修改
 通过 HTTPS 或 localhost 提供此文件夹：`python3 -m http.server 8080`。打包模块由 `src/` 生成（见 `src/BUILD.md`）。待办事项：[PENDING.md](PENDING.md)。

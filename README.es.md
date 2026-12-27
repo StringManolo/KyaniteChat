@@ -14,9 +14,15 @@ Las salas públicas (Kyanite, Support) solo conectan al pulsar **Join**. No publ
 ## Niveles de seguridad
 | Nivel | Tu IP | Guarda contraseñas de sala |
 |---|---|---|
-| Max Security (por defecto) | Exige Tor, solo relay | No, salvo que lo elijas |
+| Max Security (onion) | Oculta tras servicios onion de Tor | No, salvo que lo elijas |
+| Max Security (with TURN) | Exige Tor, solo relay | No, salvo que lo elijas |
 | Private | Oculta a los miembros, visible para relays y signaling | Sí |
 | Fast | Visible para los miembros | Sí |
+
+Max Security (onion) es el nivel por defecto en Kyanite Desktop: no usa relays ni servidores de signaling y funciona entre dos personas. En otros navegadores, el nivel por defecto es Max Security (with TURN).
+
+## Arquitectura
+![Arquitectura de Kyanite Chat](docs/kyanite-architecture.svg)
 
 ## Cifrado
 - Contraseña de sala: Argon2id y después AES-256-GCM + MYSX-256 (experimental).
@@ -25,7 +31,7 @@ Las salas públicas (Kyanite, Support) solo conectan al pulsar **Join**. No publ
 - La contraseña maestra cifra salas, contactos y mensajes guardados, pero no las identidades de confianza, los ajustes ni los logs.
 
 ## Límites
-El signaling (BitTorrent, Nostr, MQTT) y los relays TURN son servidores públicos de terceros: ven horarios y volumen de tráfico, y pueden desaparecer. **Diag → Probar relays** los comprueba. La app no protege un dispositivo comprometido ni impide que un miembro copie los mensajes. El código lo sirve GitHub Pages: quien controle esa cuenta puede cambiarlo. Los archivos tienen un límite de 50 MB.
+El signaling (BitTorrent, Nostr, MQTT) y los relays TURN son servidores públicos de terceros: ven horarios y volumen de tráfico, y pueden desaparecer. **Diag → Probar relays** los comprueba. La app no protege un dispositivo comprometido ni impide que un miembro copie los mensajes. El código lo sirve GitHub Pages: quien controle esa cuenta puede cambiarlo. Los archivos tienen un límite de 50 MB, salvo en las salas onion.
 
 ## Ejecutar o modificar
 Sirve la carpeta por HTTPS o localhost: `python3 -m http.server 8080`. Los módulos empaquetados se generan desde `src/` (ver `src/BUILD.md`). Lo pendiente: [PENDING.md](PENDING.md).
