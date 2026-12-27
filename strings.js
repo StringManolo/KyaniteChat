@@ -1,6 +1,8 @@
 // Longer texts, keyed by the English sentence. Missing entries stay in English.
 import { getLang } from './i18n.js';
 const EXTRA = { es: {
+ "This invitation replaces the admins of a room you already know. Your admin rights there would be lost. Only accept if you trust the sender. Replace them?": "Esta invitación sustituye a los admins de una sala que ya conoces. Perderías tus permisos de admin en ella. Acéptala solo si confías en quien la envía. ¿Sustituirlos?",
+ "Send the new room key to {who}? Refuse if this could be the expelled person.": "¿Enviar la nueva clave de la sala a {who}? Recházalo si podría ser la persona expulsada.",
  "The file could not be sent: {name}": "No se pudo enviar el archivo: {name}",
  "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "Tor obligatorio · solo relay TURN · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (no poscuántico)",
  "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "Solo relay TURN · mismo cifrado de mensajes que Max Security · contraseñas guardadas sin cifrar en este dispositivo",
@@ -102,6 +104,8 @@ const EXTRA = { es: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Conecta directo cuando puede. La gente de tus salas puede ver tu IP."
 },
 de: {
+ "This invitation replaces the admins of a room you already know. Your admin rights there would be lost. Only accept if you trust the sender. Replace them?": "Diese Einladung ersetzt die Admins eines Raums, den du bereits kennst. Deine Admin-Rechte dort gingen verloren. Nimm sie nur an, wenn du dem Absender vertraust. Ersetzen?",
+ "Send the new room key to {who}? Refuse if this could be the expelled person.": "Den neuen Raumschlüssel an {who} senden? Lehne ab, falls das die ausgeschlossene Person sein könnte.",
  "The file could not be sent: {name}": "Die Datei konnte nicht gesendet werden: {name}",
  "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "Tor erforderlich · nur TURN-Relay · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (nicht post-quantensicher)",
  "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "Nur TURN-Relay · gleiche Nachrichtenverschlüsselung wie Max Security · Passwörter unverschlüsselt auf diesem Gerät",
@@ -203,6 +207,8 @@ de: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Verbindet nach Möglichkeit direkt. Personen in deinen Räumen können deine IP sehen."
 },
 zh: {
+ "This invitation replaces the admins of a room you already know. Your admin rights there would be lost. Only accept if you trust the sender. Replace them?": "此邀请会替换你已知房间的管理员，你在其中的管理员权限将丢失。仅在信任发送者时接受。确定替换吗？",
+ "Send the new room key to {who}? Refuse if this could be the expelled person.": "要把新的房间密钥发送给 {who} 吗？如果对方可能是被移出的人，请拒绝。",
  "The file could not be sent: {name}": "文件发送失败：{name}",
  "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "必须使用 Tor · 仅 TURN 中继 · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor：X25519 ntor、AES（非后量子）",
  "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "仅 TURN 中继 · 消息加密与 Max Security 相同 · 密码未加密保存在本设备",
@@ -304,6 +310,8 @@ zh: {
  "Connects directly when possible. People in your rooms can see your IP address.": "尽可能直接连接。房间内的人能看到你的 IP 地址。"
 },
 ru: {
+ "This invitation replaces the admins of a room you already know. Your admin rights there would be lost. Only accept if you trust the sender. Replace them?": "Это приглашение заменит админов уже известной вам комнаты. Ваши права админа в ней будут потеряны. Принимайте, только если доверяете отправителю. Заменить?",
+ "Send the new room key to {who}? Refuse if this could be the expelled person.": "Отправить новый ключ комнаты участнику {who}? Откажитесь, если это может быть исключённый.",
  "The file could not be sent: {name}": "Не удалось отправить файл: {name}",
  "Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)": "Обязателен Tor · только реле TURN · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 МиБ · Tor: X25519 ntor, AES (не постквантовый)",
  "TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device": "Только реле TURN · то же шифрование сообщений, что в Max Security · пароли хранятся на устройстве без шифрования",

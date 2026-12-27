@@ -106,6 +106,9 @@ class DB {
 }
 const db = new DB();
 
+// Merge, so saving or verifying never drops a private chat's secret.
+const saveContact = async c => db.put('contacts', { ...await db.get('contacts', c.id), ...c });
+
 /* ============ CRYPTO CLIENT (worker) ============ */
 class CryptoClient {
   constructor(){
@@ -289,7 +292,7 @@ function untrust(fp){
   const all = Object.entries(pins()).map(([n, fps]) => [n, fps.filter(f => f !== fp)]).filter(([, fps]) => fps.length);
   localStorage.setItem('kc-pins', JSON.stringify(Object.fromEntries(all)));
 }
-const allowed = (room, peer) => !room.only || !!peer?.signed && (trusted().includes(peer.signed) || OFFICIAL.includes(peer.signed));
+const allowed = (room, peer) => !room.only || !!peer?.signed && trusted().includes(peer.signed);
 async function identity(){
   const v = JSON.parse(localStorage.getItem('kc-identity') || 'null');
   return v && reveal(v);
@@ -476,10 +479,13 @@ class Room {
       }).catch(e => Logger.warn('msg', `Session decrypt failed: ${e.message}`));
     });
     getCtrl(async (payload, peerId) => {
+      const sealed = !!payload.d;
       try {
         if (payload.d) payload = await this.peers.get(peerId).kem.open(payload);
         payload = await cryptoClient.decrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, payload.iv, payload.data);
       } catch(e){ return Logger.warn('ctrl', `Rejected control message: ${e.message}`); }
+      // Only the handshake may arrive without the session layer.
+      if (!sealed && !['hello','ct','commit','reveal'].includes(payload.t)) return Logger.warn('ctrl', 'Rejected unsealed control message');
       if (this.strategy !== 'onion' && !(payload.t === 'typing' ? this.typingLimiter : this.rateLimiter).check(peerId)) return;
       await this.handleControl(payload, peerId);
     });
@@ -572,8 +578,11 @@ class Room {
       catch(e){ Logger.warn('id', `Signature rejected: ${e.message}`); playSound('alert'); }
     } else if (payload.t === 'dm'){
       const who = peer.nickname || peerId.slice(0,6);
-      if (/^dm-[a-z0-9]+$/.test(payload.room) && Object.hasOwn(PRESETS, payload.level) &&
-          confirm(tr('{who} invites you to a private chat ({level}). Accept?', { who, level: PRESETS[payload.level].name })))
+      const rank = ['fast','balanced','max','onion'], level = payload.level;
+      if (!state.locked && /^dm-[a-z0-9]+$/.test(payload.room) && isStr(payload.secret, 128) && payload.secret.length >= 32 && Object.hasOwn(PRESETS, level) &&
+          confirm(tr('{who} invites you to a private chat ({level}). Accept?', { who, level: PRESETS[level].name })) &&
+          (rank.indexOf(level) >= rank.indexOf(this.level) ||
+           confirm(tr('This invitation uses a weaker level ({level}) that may expose your IP. Use it?', { level: PRESETS[level].name }))))
         await openPrivate(payload, who, this.nickname);
     } else if (payload.t === 'hello' && peer.kem){
       const c = peer.kem.onHello(payload.h);
@@ -746,7 +755,7 @@ class Room {
     playSound('message');
     if (!state.settings.notifications || !document.hidden) return;
     // Android Chrome throws on this constructor.
-    try { if (Notification.permission === 'granted') new Notification(`${title}`, { body: body.slice(0,120), tag: this.id }); } catch{}
+    try { if (Notification.permission === 'granted') new Notification(state.locked ? t('app_name') : `${title}`, { body: state.locked ? '' : body.slice(0,120), tag: this.id }); } catch{}
   }
 
   startIcePoll(){
@@ -1077,7 +1086,7 @@ const UI = {
             UI.showPeerMenu({ clientX: rect.left, clientY: rect.bottom + 4 }, peerId);
           } else {
             const nick = m.nickname || (peerId||'').slice(0,6);
-            await db.put('contacts', { id: r.id, nickname: nick, fp: null, verified: false, at: Date.now() });
+            await saveContact({ id: r.id, nickname: nick, fp: null, verified: false, at: Date.now() });
             state.contacts = await db.all('contacts');
             Logger.ok('contacts', `Contacto guardado: ${r.name} (${nick})`);
             UI.renderContacts();
@@ -1187,7 +1196,7 @@ const UI = {
     document.getElementById('pmSas').onclick = () => { close(); UI.renderSAS(peerId); document.getElementById('sasDialog').showModal(); };
     document.getElementById('pmSave').onclick = async () => {
       close();
-      await db.put('contacts', { id: r.id, nickname: p.nickname||peerId.slice(0,6),
+      await saveContact({ id: r.id, nickname: p.nickname||peerId.slice(0,6),
         fp: p.pubRaw?.slice(0,16), verified: !!p.verified, at: Date.now() });
       state.contacts = await db.all('contacts');
       Logger.ok('contacts', `Contacto guardado: ${r.name}`);
@@ -1275,7 +1284,7 @@ const UI = {
     document.getElementById('sasVerify').onclick = async () => {
       p.verified = true;
       r.peers.set(peerId, p);
-      await db.put('contacts', { id: r.id, nickname: p.nickname||peerId.slice(0,6),
+      await saveContact({ id: r.id, nickname: p.nickname||peerId.slice(0,6),
         fp: p.pubRaw?.slice(0,16), verified: true, at: Date.now() });
       state.contacts = await db.all('contacts');
       Logger.ok('sas', `Verificado: ${peerId.slice(0,6)}`);
@@ -1445,16 +1454,27 @@ function hideLock(){
   for (const id of ['app','drawer','joinBar']){ const el = document.getElementById(id); if (el) el.inert = false; }
   document.getElementById('lockScreen').hidden = true;
 }
+let unlocking = false;
 async function tryUnlock(){
+  if (unlocking || Date.now() < Number(localStorage.getItem('kc-pin-wait') || 0)) return;
+  unlocking = true;
+  try { await checkPin(); } finally { unlocking = false; }
+}
+async function checkPin(){
   const pin = document.getElementById('lockInput').value;
   const stored = state.settings.pinHash || '';
   const old = !stored.includes(':'); // unsalted SHA-256 from earlier versions
   const hash = old ? await sha256hex('pin-salt-v1:' + pin) : await pinHashOf(pin, stored.split(':')[0]);
   if (hash === stored){
     if (old) await setPin(pin);
+    localStorage.removeItem('kc-pin-fails'); localStorage.removeItem('kc-pin-wait');
     hideLock();
     state.lastActivity = Date.now();
   } else {
+    // After five failures the wait doubles each time, up to five minutes.
+    const fails = Number(localStorage.getItem('kc-pin-fails') || 0) + 1;
+    localStorage.setItem('kc-pin-fails', fails);
+    if (fails >= 5) localStorage.setItem('kc-pin-wait', Date.now() + Math.min(300000, 1000 * 2 ** (fails - 5)));
     document.getElementById('lockError').hidden = false;
     setTimeout(() => { document.getElementById('lockError').hidden = true; }, 2000);
   }
@@ -1781,7 +1801,7 @@ async function init(){
     const room = document.getElementById('contactRoom').value.trim().toLowerCase();
     const nick = document.getElementById('contactNick').value.trim();
     if (!room) return;
-    await db.put('contacts', { id: room, nickname: nick || room, at: Date.now() });
+    await saveContact({ id: room, nickname: nick || room, at: Date.now() });
     state.contacts = await db.all('contacts');
     document.getElementById('contactRoom').value = '';
     document.getElementById('contactNick').value = '';
@@ -1970,6 +1990,10 @@ async function init(){
   }
   const seeds = JSON.parse(localStorage.getItem('kc-identity') || 'null');
   if (seeds && !seeds.box) localStorage.setItem('kc-identity', JSON.stringify(await protect(seeds)));
+  for (const k of Object.keys(localStorage).filter(k => k.startsWith('kc-adm:'))){
+    const v = JSON.parse(localStorage.getItem(k));
+    if (v?.seeds && !v.seeds.box) localStorage.setItem(k, JSON.stringify({ ...v, seeds: await protect(v.seeds) }));
+  }
   await restoreRooms();
 }
 
