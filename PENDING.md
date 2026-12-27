@@ -74,3 +74,10 @@
 - [ ] «Hacer admin» quedaba fuera de la pantalla al tocar el nombre abajo
 - [ ] TURN con error 486 (cuota): cada ronda de señalización dejaba ofertas sin cerrar. Ahora se cierran y son 3 en vez de 10
 - [ ] Sonidos (mensaje, conectado, alerta, clave cambiada, enviado): falta probarlos en móvil, también en segundo plano
+
+## Estado de la beta (27-12-2026)
+
+- Confirmado en dispositivos: chat en «Private» por ExpressTURN, admins y expulsión.
+- Modo onion: probado con la red Tor real y funciona (la foto no se probó; se da por buena). Entra en la beta.
+- Aplazado: archivos grandes con contraseña maestra y segundo proveedor TURN.
+- Siguiente: notificaciones y segundo plano.
