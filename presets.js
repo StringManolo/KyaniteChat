@@ -92,9 +92,16 @@ section('Start safely', [
   'Compare the verification code by voice or in person before sharing anything sensitive.',
   'The Kyanite and Support rooms are public. They connect only when you tap Join and choose a level. Never post secrets there.'
 ]);
+section('Security levels', [
+  'All levels encrypt messages the same way. They differ in the route and in what is saved.',
+  'Max Security (onion): Tor onion services, without relay servers. Only in KyaniteDesktop, with a password, and between two people for now.',
+  'Max Security (with TURN): through a relay, after a Tor check. The check does not prove that the chat itself goes through Tor: Kyanite Desktop forces it, an ordinary browser may not.',
+  'Private: through a relay, so members do not see your IP address. The relay and signaling servers do.',
+  'Fast: direct when possible. Members can see your IP address.'
+]);
 section('Tor and your IP address', [
   'Panel → Diag → Test relays shows which relay servers answer from this device. Each tested server sees your IP address.',
-  'Max Security only connects if an onion address is reachable. The other levels work without Tor.',
+  'Max Security (with TURN) only connects if an onion address is reachable. Private and Fast work without Tor.',
   'The web page cannot start Tor or choose a proxy. The Kyanite Desktop launcher does it; elsewhere, set up Tor in your system or browser. Tor Browser blocks the WebRTC this chat needs.',
   'Without Tor, the signaling and relay servers can see your IP address. With or without it, they can see timing and traffic size.',
   'These are free public servers. They can fail or disappear.'

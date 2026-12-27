@@ -83,5 +83,7 @@
 
 - [ ] Cuatro niveles (onion y «with TURN» separados): probar en KyaniteDesktop y en la web; las salas antiguas de Desktop deben seguir en onion
 
+- [x] Guía actualizada con los cuatro niveles y aviso al escribir una contraseña de menos de 12 caracteres. Los cuatro niveles se dan por buenos para la beta sin haber comunicado el resultado de las pruebas
+
 ## Baja prioridad (muy a futuro)
 - [ ] Notificaciones (requiere un cambio pequeño en KyaniteAndroid)

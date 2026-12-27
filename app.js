@@ -1804,6 +1804,8 @@ async function init(){
   form.onsubmit = async e => {
     e.preventDefault();
     const data = new FormData(form);
+    const pw = data.get('password');
+    if (pw && pw.length < 12 && !confirm(tr('This password is short, so someone could guess it by trying many. Use it anyway?'))) return;
     dlg.close();
     await createChat({ name: data.get('room'), password: data.get('password'), nickname: data.get('nickname'), level: data.get('level') });
   };
