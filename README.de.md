@@ -22,7 +22,7 @@ Die öffentlichen Räume (Kyanite, Support) verbinden erst nach **Beitreten**. P
 Max Security (onion) ist in Kyanite Desktop der Standard: ohne Relay- und Signaling-Server, für zwei Personen. Sonst ist Max Security (with TURN) der Standard.
 
 ## Architektur
-![Architektur von Kyanite Chat](docs/kyanite-architecture.svg)
+![Architektur von Kyanite Chat](docs/kyanite-architecture.de.svg)
 
 ## Verschlüsselung
 - Raumpasswort: Argon2id, dann AES-256-GCM + MYSX-256 (experimentell).

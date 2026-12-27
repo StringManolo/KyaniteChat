@@ -32,7 +32,7 @@
 ## Acabado
 - [x] Nombre «Kyanite Chat» en título, manifiesto y cabeceras
 - [x] Actualizar los README (es, en, de, zh, ru)
-- [x] README en cinco idiomas: cuatro niveles y diagrama de arquitectura (`docs/kyanite-architecture.svg`)
+- [x] README en cinco idiomas: cuatro niveles y diagrama de arquitectura traducido (`docs/kyanite-architecture*.svg`)
 - [x] Traducir guía y botones nuevos (es, en, de, zh, ru; textos largos en `strings.js`)
 - [ ] Revisión de las traducciones de, zh, ru por hablantes nativos
 - [x] Crear y añadir icono propio a la app (logo del mantenedor en PNG; también en la Kyanite Store)

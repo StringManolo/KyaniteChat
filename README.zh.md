@@ -22,7 +22,7 @@
 在 Kyanite Desktop 中默认级别为 Max Security (onion)：不使用中继和信令服务器，仅支持两人聊天。在其他浏览器中默认级别为 Max Security (with TURN)。
 
 ## 架构
-![Kyanite Chat 架构图](docs/kyanite-architecture.svg)
+![Kyanite Chat 架构图](docs/kyanite-architecture.zh.svg)
 
 ## 加密
 - 房间密码：Argon2id，然后 AES-256-GCM + MYSX-256（实验性）。

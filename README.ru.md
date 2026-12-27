@@ -22,7 +22,7 @@
 В Kyanite Desktop по умолчанию используется Max Security (onion): без реле и серверов сигналинга, для двух человек. В других браузерах по умолчанию — Max Security (with TURN).
 
 ## Архитектура
-![Архитектура Kyanite Chat](docs/kyanite-architecture.svg)
+![Архитектура Kyanite Chat](docs/kyanite-architecture.ru.svg)
 
 ## Шифрование
 - Пароль комнаты: Argon2id, затем AES-256-GCM + MYSX-256 (экспериментальный).

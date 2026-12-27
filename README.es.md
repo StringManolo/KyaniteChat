@@ -22,7 +22,7 @@ Las salas públicas (Kyanite, Support) solo conectan al pulsar **Join**. No publ
 Max Security (onion) es el nivel por defecto en Kyanite Desktop: no usa relays ni servidores de signaling y funciona entre dos personas. En otros navegadores, el nivel por defecto es Max Security (with TURN).
 
 ## Arquitectura
-![Arquitectura de Kyanite Chat](docs/kyanite-architecture.svg)
+![Arquitectura de Kyanite Chat](docs/kyanite-architecture.es.svg)
 
 ## Cifrado
 - Contraseña de sala: Argon2id y después AES-256-GCM + MYSX-256 (experimental).
