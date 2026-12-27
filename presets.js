@@ -92,6 +92,19 @@ section('Start safely', [
   'Compare the verification code by voice or in person before sharing anything sensitive.',
   'The Kyanite and Support rooms are public. They connect only when you tap Join and choose a level. Never post secrets there.'
 ]);
+section('Onion rooms, step by step', [
+  'Open the chat from its Kyanite Desktop icon or with kyanite-chat. If the onion level is greyed out, it was not opened that way.',
+  'One person creates the room: choose Max Security (onion), tap “Generate password and invitation” and create it.',
+  'The other person pastes the whole link in the room name field. The same name and password are not enough: only the link carries the onion address.',
+  'Only the creator generates the link. Generating it on the other device erases the address it had.',
+  'If the room is gone after a restart, paste the same link again.',
+  'The first connection through Tor can take a few minutes. Both devices need the correct date and time.'
+]);
+section('If it does not connect', [
+  'The bar below shows the route and the level of each room. A connected onion room says “onion”.',
+  'To update the app, close every window and reinstall Kyanite Chat from the Store.',
+  'Errors of the onion helper are saved in ~/.config/kyanite-chat.onion.log.'
+]);
 section('Security levels', [
   'All levels encrypt messages the same way. They differ in the route and in what is saved.',
   'Max Security (onion): Tor onion services, without relay servers. Only in KyaniteDesktop, with a password, and between two people for now.',

@@ -73,20 +73,23 @@ export function joinOnion(cfg, name, peerAddress){
   const drop = id => { if (peers.delete(id)) leave(id); };
   function add(id, onion){
     for (const [old, p] of peers) if (p.onion === onion && old !== id) drop(old);
-    const p = { onion, last: Date.now(), pending: [], busy: false };
+    const p = { onion, since: Date.now(), last: Date.now(), pending: [], busy: false };
     peers.set(id, p);
     return p;
   }
   async function receive(f, raw, mac){
     const sig = Uint8Array.from(String(mac).match(/../g) || [], x => parseInt(x, 16));
     if (!await crypto.subtle.verify('HMAC', key, sig, enc.encode(raw))) return;
-    if (f.to !== mine || f.f === selfId || !ONION.test(f.o) || Math.abs(Date.now() - f.ts) > 600000 || seen.has(f.n)) return;
+    if (f.to !== mine || f.f === selfId || !ONION.test(f.o) || seen.has(f.n)) return;
+    if (Math.abs(Date.now() - f.ts) > 600000) return console.warn('onion: message dropped, check the date and time of both devices');
     seen.add(f.n);
     for (const [a, d] of f.l || []) handle(f, a, d);
   }
   function handle(f, a, d){
     let p = peers.get(f.f);
     if (p && p.onion !== f.o) return;
+    // A late "hi" means the other side lost us: start over, or neither side ever reconnects.
+    if (p && a === 'hi' && Date.now() - p.since > 60000){ drop(f.f); p = undefined; }
     if (p) p.last = Date.now();
     if (a === 'bye') return drop(f.f);
     if (a === 'hi' || a === 'yo'){

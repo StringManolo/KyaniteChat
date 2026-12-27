@@ -88,3 +88,5 @@
 
 ## Baja prioridad (muy a futuro)
 - [ ] Notificaciones (requiere un cambio pequeño en KyaniteAndroid)
+- [ ] Max Security: TURN solo por TCP y sin STUN; Nostr y MQTT ya no comparten ofertas entre salas. Falta probarlo en dispositivos
+- [ ] Guía de salas onion, nivel visible en cada sala, cambio de nivel en salas existentes y reconexión onion. Falta probarlo en dispositivos

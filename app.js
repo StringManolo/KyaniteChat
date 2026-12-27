@@ -33,6 +33,9 @@ const TURN_SERVERS = [
     username:'000000002113760588', credential:'Xd3N6sqpwWz7cxswt6vW1ypvRXA=' }
 ];
 
+// Levels that require Tor: TURN over TCP only, which a SOCKS proxy can carry, and no STUN.
+const TOR_SERVERS = TURN_SERVERS.filter(s => s.username).map(s => ({ ...s, urls: s.urls.filter(u => u.endsWith('transport=tcp')) }));
+
 // A relay passes only if data really crosses it: two relay-only connections through that one URL.
 function testRelay(url, { username, credential }){
   return new Promise(done => {
@@ -421,11 +424,12 @@ class Room {
     UI.updateRoomStatus(this);
     Logger.info('conn', `Conectando a "${this.name}" (${this.strategy || state.settings.strategy})`);
 
+    const { tor, relay } = PRESETS[this.level];
     const cfg = {
       appId: APP_ID,
       password: await cryptoClient.signal(this.id, this.password || '', 'p2p-chat-v1:'+this.name),
-      turnConfig: TURN_SERVERS,
-      rtcConfig: { iceTransportPolicy: PRESETS[this.level].relay ? 'relay' : 'all' }
+      turnConfig: tor ? TOR_SERVERS : TURN_SERVERS,
+      rtcConfig: { iceTransportPolicy: relay ? 'relay' : 'all', ...(tor && { iceServers: TOR_SERVERS }) }
     };
 
     const strategy = onion ? 'onion' : (this.strategy !== 'onion' && this.strategy) || state.settings.strategy;
@@ -1121,6 +1125,7 @@ const UI = {
     const peers = [...r.peers.entries()];
     const pills = [];
     pills.push(`<span class="pill static ${r.status==='connected'?'ok':'warn'}">${r.strategy || '—'} · ${t(r.status) || r.status}</span>`);
+    pills.push(`<span class="pill static">${PRESETS[r.level].name}</span>`);
     pills.push(`<span class="pill" data-members role="button" tabindex="0">${peers.length} ${peers.length===1?t('peer'):t('peers')}</span>`);
     for (const [id, p] of peers){
       const ip = p.remoteIp ? ` · ${p.remoteIp}` : '';
@@ -1130,7 +1135,7 @@ const UI = {
       pills.push(`<span class="pill" data-peer="${id}">${escapeHtml(p.nickname || id.slice(0,6))}${ver}${ip}${relay}</span>`);
     }
     if (r.showNoPeerHint && peers.length === 0){
-      pills.push(`<span class="pill warn static">${t('without_peers')}</span>`);
+      pills.push(`<span class="pill warn static">${r.strategy === 'onion' ? tr('No one yet. In an onion room, the other person has to join with your invitation link.') : t('without_peers')}</span>`);
     }
     el.innerHTML = pills.join(' ');
     const count = el.querySelector('[data-members]');
@@ -1527,8 +1532,13 @@ async function createChat({ name, password, nickname, level }, focus = true){
   if (state.rooms.has(roomId)){
     await UI.setActive(roomId);
     const existing = state.rooms.get(roomId);
-    if (password && password !== existing.password){
-      existing.password = password; existing.disconnect(); await existing.persistRoom();
+    const newPassword = !!password && password !== existing.password;
+    const newLevel = Object.hasOwn(PRESETS, level) && level !== existing.level &&
+      confirm(tr('The room “{name}” already exists with level {a}. Change it to {b}?', { name, a: PRESETS[existing.level].name, b: PRESETS[level].name }));
+    if (newPassword || newLevel){
+      if (newPassword) existing.password = password;
+      if (newLevel) existing.level = level;
+      existing.disconnect(); await existing.persistRoom();
       await new Promise(done => setTimeout(done, 800));
     }
     if (existing.status !== 'connected') await existing.connect();

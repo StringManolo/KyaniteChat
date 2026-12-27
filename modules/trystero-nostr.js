@@ -1595,7 +1595,7 @@ var room_default = (onPeer, onPeerLeave, onSelfLeave) => {
 };
 
 // node_modules/trystero/src/strategy.js
-var poolSize = 20;
+var poolSize = 0; // pooled offers kept the settings of another room
 var announceIntervalMs = 5333;
 var offerTtl = 57333;
 var strategy_default = ({ init, subscribe: subscribe2, announce }) => {
