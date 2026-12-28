@@ -339,10 +339,11 @@ outline:none;width:220px}
       <p data-i18n="new_chat_hint"></p>
     </div>
     <div class="dlg-body">
-      <div class="field"><label data-i18n="room_name"></label><input name="room" required maxlength="64"></div>
-      <div class="field"><label data-i18n="password"></label><input name="password" type="password" maxlength="128"><button type="button" data-genpw data-i18n="gen_invite">Generate password and invitation</button></div>
+      <div class="field"><label data-i18n="room_name"></label><small data-invite-hint style="display:block;opacity:.75">Got an invitation? Paste it here.</small><input name="room" required maxlength="64"></div>
+      <div class="field"><label data-i18n="password"></label><input name="password" type="password" maxlength="128"></div>
       <div class="field"><label data-i18n="room_level">Security level of this room</label><select name="level"></select></div>
       <div class="field"><label data-i18n="your_nickname"></label><input name="nickname" maxlength="32"></div>
+      <div class="field"><button type="button" data-genpw data-i18n="gen_invite">Generate password and invitation</button><textarea data-invite readonly rows="4" hidden style="width:100%;margin-top:6px;word-break:break-all"></textarea></div>
     </div>
     <div class="dlg-foot">
       <button type="button" class="btn sec" value="cancel" data-i18n="cancel"></button>
@@ -403,9 +404,6 @@ outline:none;width:220px}
 <script>
 const bar=document.getElementById('tabs'),title=document.getElementById('title');
 new MutationObserver(()=>{const t=bar.querySelector('.tab.active');const c=t&&t.cloneNode(true);c&&c.querySelectorAll('.close,.badge,.dot').forEach(e=>e.remove());title.textContent=c?c.textContent.trim():'Kyanite Chat'}).observe(bar,{childList:true,subtree:true,attributes:true});
-</script>
-<script>
-addEventListener('click',e=>{if(!e.target.closest('[data-genpw]'))return;const i=e.target.closest('[data-genpw]').previousElementSibling;i.value=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));i.type='text';i.select()});
 </script>
 <script type="module" src="invite.js"></script>
 </body>

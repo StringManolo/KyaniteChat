@@ -1,6 +1,8 @@
 // Longer texts, keyed by the English sentence. Missing entries stay in English.
 import { getLang } from './i18n.js';
 const EXTRA = { es: {
+ "Got an invitation? Paste it here.": "¿Tienes una invitación? Pégala aquí.",
+ "The invitation could not be created: {error}": "No se pudo crear la invitación: {error}",
  "No one yet. In an onion room, the other person has to join with your invitation link.": "Aún no hay nadie. En una sala onion, la otra persona tiene que entrar con tu enlace de invitación.",
  "The room “{name}” already exists with level {a}. Change it to {b}?": "La sala “{name}” ya existe con el nivel {a}. ¿Cambiarlo a {b}?",
  "Onion rooms, step by step": "Salas onion, paso a paso",
@@ -117,6 +119,8 @@ const EXTRA = { es: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Conecta directo cuando puede. La gente de tus salas puede ver tu IP."
 },
 de: {
+ "Got an invitation? Paste it here.": "Einladung erhalten? Hier einfügen.",
+ "The invitation could not be created: {error}": "Die Einladung konnte nicht erstellt werden: {error}",
  "No one yet. In an onion room, the other person has to join with your invitation link.": "Noch niemand da. In einem Onion-Raum muss die andere Person mit deinem Einladungslink beitreten.",
  "The room “{name}” already exists with level {a}. Change it to {b}?": "Der Raum „{name}“ existiert bereits mit der Stufe {a}. Auf {b} ändern?",
  "Onion rooms, step by step": "Onion-Räume Schritt für Schritt",
@@ -233,6 +237,8 @@ de: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Verbindet nach Möglichkeit direkt. Personen in deinen Räumen können deine IP sehen."
 },
 zh: {
+ "Got an invitation? Paste it here.": "收到邀请了吗？请粘贴到这里。",
+ "The invitation could not be created: {error}": "无法创建邀请：{error}",
  "No one yet. In an onion room, the other person has to join with your invitation link.": "还没有人加入。在洋葱房间中，对方必须通过你的邀请链接加入。",
  "The room “{name}” already exists with level {a}. Change it to {b}?": "房间“{name}”已存在，级别为 {a}。要改为 {b} 吗？",
  "Onion rooms, step by step": "洋葱房间分步说明",
@@ -349,6 +355,8 @@ zh: {
  "Connects directly when possible. People in your rooms can see your IP address.": "尽可能直接连接。房间内的人能看到你的 IP 地址。"
 },
 ru: {
+ "Got an invitation? Paste it here.": "Есть приглашение? Вставьте его сюда.",
+ "The invitation could not be created: {error}": "Не удалось создать приглашение: {error}",
  "No one yet. In an onion room, the other person has to join with your invitation link.": "Пока никого нет. В onion-комнату собеседник должен войти по вашей ссылке-приглашению.",
  "The room “{name}” already exists with level {a}. Change it to {b}?": "Комната «{name}» уже существует с уровнем {a}. Изменить на {b}?",
  "Onion rooms, step by step": "Onion-комнаты по шагам",

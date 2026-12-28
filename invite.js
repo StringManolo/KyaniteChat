@@ -43,14 +43,36 @@ addEventListener('focusin', e => {
   const n = f.querySelector('[name=room]'); n.removeAttribute('maxlength'); n.placeholder = 'Room name or kchat:// invitation';
 });
 addEventListener('input', e => { form = e.target.closest?.('#newChatForm'); if (form && e.target.name === 'room') readInvite(); });
+// One handler for password and link, so that any failure is shown instead of leaving a bare password.
 addEventListener('click', async e => {
-  const button = e.target.closest('[data-genpw]');
-  form = button?.closest('#newChatForm');
-  const room = form && field('room').value.trim().toLowerCase();
-  if (!room) return;
-  const link = PREFIX + b64u(room) + '.' + b64u(field('password').value) + '.' + field('level').value + '.' + await createRoot(room)
-    + (field('level').value === 'onion' && (await myOnion()) ? '.' + (await myOnion()).replace('.onion', '') : '');
-  localStorage.removeItem('kc-onion-' + room); // we are the one the others connect to
-  navigator.clipboard.writeText(link).then(() => button.textContent = t('invite_copied'),
-    () => prompt(tr('Copy this invitation'), link));
+  const button = e.target.closest('#newChatForm [data-genpw]');
+  if (!button) return;
+  form = button.closest('form');
+  const box = form.querySelector('[data-invite]');
+  const show = text => { box.value = text; box.hidden = false; box.focus(); box.select(); };
+  try {
+    if (!field('room').value.trim()) field('room').value = 'sala-' + Math.random().toString(36).slice(2, 8);
+    const room = field('room').value.trim().toLowerCase();
+    field('password').value = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+    const root = await createRoot(room), level = field('level').value;
+    const onion = level === 'onion' ? (await myOnion()).replace('.onion', '') : '';
+    const link = PREFIX + b64u(room) + '.' + b64u(field('password').value) + '.' + level + '.' + root + (onion && '.' + onion);
+    localStorage.removeItem('kc-onion-' + room); // we are the one the others connect to
+    show(link);
+    navigator.clipboard?.writeText(link).then(() => button.textContent = t('invite_copied'), () => {});
+  } catch (err) {
+    console.error('invite', err);
+    show(tr('The invitation could not be created: {error}', { error: err?.message || String(err) }));
+  }
 });
+// A shown link no longer matches once the room, password or level change.
+function clearLink(f){
+  const box = f?.querySelector('[data-invite]'); if (!box) return;
+  box.value = ''; box.hidden = true; f.querySelector('[data-genpw]').textContent = t('gen_invite');
+}
+for (const type of ['input', 'change']) addEventListener(type, e => {
+  if (['room', 'password', 'level'].includes(e.target.name)) clearLink(e.target.closest('#newChatForm'));
+});
+addEventListener('reset', e => clearLink(e.target), true);
+const hint = document.querySelector('[data-invite-hint]');
+if (hint) hint.textContent = tr(hint.textContent);
