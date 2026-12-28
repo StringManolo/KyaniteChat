@@ -91,3 +91,4 @@
 - [ ] Max Security: TURN solo por TCP y sin STUN; Nostr y MQTT ya no comparten ofertas entre salas. Falta probarlo en dispositivos
 - [ ] Guía de salas onion, nivel visible en cada sala, cambio de nivel en salas existentes y reconexión onion. Falta probarlo en dispositivos
 - [ ] Invitación: botón al final, pista para pegarla, enlace o error visibles. No se reprodujo el fallo de que solo salga la contraseña
+- [ ] Invitación pegada sin su principio o con texto delante, y nombres de sala sin distinguir mayúsculas. Falta probarlo en dispositivos

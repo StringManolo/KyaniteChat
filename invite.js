@@ -11,10 +11,13 @@ let form, pending = null; // admin root and onion address, applied only when the
 const field = n => form.querySelector(`[name=${n}]`);
 function readInvite(){
   const v = field('room').value.trim();
-  if (!v.startsWith(PREFIX)){ if (pending && v.toLowerCase() !== pending.room) pending = null; return; }
+  // Copying often drops the start of the link or adds text around it: find the invitation itself.
+  const found = v.match(/(?:#v1\.|^v1\.|^)([\w-]+\.[\w-]+\.(?:fast|balanced|max|onion)\.[0-9a-f]{20}(?:\.[a-z2-7]{56})?)/);
+  const body = found ? found[1] : v.startsWith(PREFIX) ? v.slice(PREFIX.length) : '';
+  if (!body){ if (pending && v.toLowerCase() !== pending.room) pending = null; return; }
   pending = null;
   try {
-    let [r, s, level = 'max', root = '', onion = ''] = v.slice(PREFIX.length).split('.');
+    let [r, s, level = 'max', root = '', onion = ''] = body.split('.');
     if (level === 'max' && onion) level = 'onion'; // links made before the levels were split
     const room = unb64u(r), secret = unb64u(s), order = ['fast','balanced','max','onion'];
     let mine = onionMode ? 'onion' : 'max';

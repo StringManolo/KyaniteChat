@@ -1544,7 +1544,9 @@ async function createChat({ name, password, nickname, level }, focus = true){
     if (existing.status !== 'connected') await existing.connect();
     return existing;
   }
-  const r = new Room(roomId, name.trim(), password||'', nickname, { level });
+  // The name feeds the room keys, and phone keyboards capitalise it: one spelling for everyone.
+  const known = DEFAULT_ROOMS.find(([n]) => n.toLowerCase() === roomId);
+  const r = new Room(roomId, known ? known[0] : roomId, password||'', nickname, { level });
   await r.init();
   await r.persistRoom();
   state.rooms.set(roomId, r);
