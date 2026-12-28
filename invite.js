@@ -1,5 +1,7 @@
 // Invitations: kchat://argon.kyanite/#v1.<room>.<256-bit secret>. The link IS the key.
 const PREFIX = 'kchat://argon.kyanite/#v1.';
+// room.secret.level.root, and the onion address for onion rooms.
+const COMPLETE = /(?:#v1\.|^v1\.|^)([\w-]+\.[\w-]+\.(?:(?:fast|balanced|max)\.[0-9a-f]{20}(?:\.[a-z2-7]{56})?|onion\.[0-9a-f]{20}\.[a-z2-7]{56}))/;
 const b64u = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)));
 import { t } from './i18n.js';
@@ -11,9 +13,10 @@ let form, pending = null; // admin root and onion address, applied only when the
 const field = n => form.querySelector(`[name=${n}]`);
 function readInvite(){
   const v = field('room').value.trim();
-  // Copying often drops the start of the link or adds text around it: find the invitation itself.
-  const found = v.match(/(?:#v1\.|^v1\.|^)([\w-]+\.[\w-]+\.(?:fast|balanced|max|onion)\.[0-9a-f]{20}(?:\.[a-z2-7]{56})?)/);
-  const body = found ? found[1] : v.startsWith(PREFIX) ? v.slice(PREFIX.length) : '';
+  // Some clipboards type the text key by key, so act only on a complete invitation: a partial one
+  // must stay as it is. The start of the link may be missing, or have text around it.
+  const found = v.match(COMPLETE);
+  const body = found ? found[1] : '';
   if (!body){ if (pending && v.toLowerCase() !== pending.room) pending = null; return; }
   pending = null;
   try {
@@ -33,6 +36,12 @@ function readInvite(){
 addEventListener('submit', e => {
   if (e.target.id !== 'newChatForm') return;
   form = e.target;
+  // What is left of a broken invitation must never become a room name.
+  const raw = field('room').value.trim();
+  if (raw.length > 64 || /kchat:|v1\.|\.(fast|balanced|max|onion)\./.test(raw)){
+    e.preventDefault(); e.stopImmediatePropagation();
+    return alert(tr('This invitation is incomplete or damaged. Copy the whole link and paste it again.'));
+  }
   const p = pending; pending = null;
   if (!p || field('room').value.trim().toLowerCase() !== p.room || field('password').value !== p.secret) return;
   const old = rootOf(p.room);
@@ -59,6 +68,7 @@ addEventListener('click', async e => {
     field('password').value = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
     const root = await createRoot(room), level = field('level').value;
     const onion = level === 'onion' ? (await myOnion()).replace('.onion', '') : '';
+    if (level === 'onion' && !onion) throw new Error('no onion address yet, try again in a minute');
     const link = PREFIX + b64u(room) + '.' + b64u(field('password').value) + '.' + level + '.' + root + (onion && '.' + onion);
     localStorage.removeItem('kc-onion-' + room); // we are the one the others connect to
     show(link);

@@ -1,6 +1,7 @@
 // Longer texts, keyed by the English sentence. Missing entries stay in English.
 import { getLang } from './i18n.js';
 const EXTRA = { es: {
+ "This invitation is incomplete or damaged. Copy the whole link and paste it again.": "Esta invitación está incompleta o dañada. Copia el enlace entero y pégalo de nuevo.",
  "Got an invitation? Paste it here.": "¿Tienes una invitación? Pégala aquí.",
  "The invitation could not be created: {error}": "No se pudo crear la invitación: {error}",
  "No one yet. In an onion room, the other person has to join with your invitation link.": "Aún no hay nadie. En una sala onion, la otra persona tiene que entrar con tu enlace de invitación.",
@@ -119,6 +120,7 @@ const EXTRA = { es: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Conecta directo cuando puede. La gente de tus salas puede ver tu IP."
 },
 de: {
+ "This invitation is incomplete or damaged. Copy the whole link and paste it again.": "Diese Einladung ist unvollständig oder beschädigt. Kopiere den ganzen Link und füge ihn erneut ein.",
  "Got an invitation? Paste it here.": "Einladung erhalten? Hier einfügen.",
  "The invitation could not be created: {error}": "Die Einladung konnte nicht erstellt werden: {error}",
  "No one yet. In an onion room, the other person has to join with your invitation link.": "Noch niemand da. In einem Onion-Raum muss die andere Person mit deinem Einladungslink beitreten.",
@@ -237,6 +239,7 @@ de: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Verbindet nach Möglichkeit direkt. Personen in deinen Räumen können deine IP sehen."
 },
 zh: {
+ "This invitation is incomplete or damaged. Copy the whole link and paste it again.": "邀请链接不完整或已损坏。请复制完整链接后重新粘贴。",
  "Got an invitation? Paste it here.": "收到邀请了吗？请粘贴到这里。",
  "The invitation could not be created: {error}": "无法创建邀请：{error}",
  "No one yet. In an onion room, the other person has to join with your invitation link.": "还没有人加入。在洋葱房间中，对方必须通过你的邀请链接加入。",
@@ -355,6 +358,7 @@ zh: {
  "Connects directly when possible. People in your rooms can see your IP address.": "尽可能直接连接。房间内的人能看到你的 IP 地址。"
 },
 ru: {
+ "This invitation is incomplete or damaged. Copy the whole link and paste it again.": "Приглашение неполное или повреждено. Скопируйте всю ссылку и вставьте снова.",
  "Got an invitation? Paste it here.": "Есть приглашение? Вставьте его сюда.",
  "The invitation could not be created: {error}": "Не удалось создать приглашение: {error}",
  "No one yet. In an onion room, the other person has to join with your invitation link.": "Пока никого нет. В onion-комнату собеседник должен войти по вашей ссылке-приглашению.",
