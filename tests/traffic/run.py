@@ -37,14 +37,31 @@ class Devices:
             url = p.stdout.readline().strip()
             socks = '127.0.0.1:9055' if SELFTEST else re.search(r'SocksPort (\S+)', (data / 'torrc').read_text()).group(1)
             self.d[n] = dict(proc=p, url=url, socks=socks, data=data, peer=peer)
+            # Start the next device only once this Tor owns its port: started together, both pick 9050.
+            if not SELFTEST:
+                host, sport = socks.rsplit(':', 1)
+                if not wait(lambda: self.alive(n) and socket.create_connection((host, int(sport)), 2), 60, 1):
+                    raise RuntimeError(f'Tor of device {n} did not open {socks}')
+            print(f'device {n}: started, SOCKS {socks}', flush=True)
+    def alive(self, n):
+        """Stops the whole run as soon as a Tor dies, showing what it said."""
+        d = self.d.get(n)
+        if d and d['proc'].poll() is not None:
+            try: why = subprocess.run(['tor', '-f', str(d['data'] / 'torrc')], capture_output=True, text=True, timeout=20).stdout
+            except subprocess.TimeoutExpired as e: why = (e.stdout or b'').decode(errors='replace')
+            print(why[-3000:], flush=True)
+            sys.exit(f'Tor of device {n} stopped')
+        return True
     def ready(self):
         if SELFTEST: return True
         for n, d in self.d.items():
             host = wait(lambda: (d['data'] / 'hs/hostname').read_text().strip(), 120)
             # Ready once the onion service answers through Tor (any HTTP status will do).
-            ok = wait(lambda: subprocess.run(['curl', '-s', '-o', '/dev/null', '--max-time', '40', '--socks5-hostname', d['socks'], f'http://{host}/']).returncode == 0, 600, 10)
+            print(f'device {n}: waiting for its onion service', flush=True)
+            ok = wait(lambda: self.alive(n) and subprocess.run(['curl', '-s', '-o', '/dev/null', '--max-time', '40', '--socks5-hostname', d['socks'], f'http://{host}/']).returncode == 0, 600, 10)
             if not ok: raise RuntimeError(f'onion service of device {n} never became reachable')
             d['onion'] = host
+            print(f'device {n}: onion service reachable', flush=True)
         return True
     def stop(self):
         for d in self.d.values(): d['proc'].terminate()
