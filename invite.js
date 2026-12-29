@@ -1,3 +1,4 @@
+import { PRESETS } from './presets.js';
 // Invitations: kchat://argon.kyanite/#v1.<room>.<256-bit secret>. The link IS the key.
 const PREFIX = 'kchat://argon.kyanite/#v1.';
 // room.secret.level.root, and the onion address for onion rooms.
@@ -27,7 +28,8 @@ function readInvite(){
     try { mine = localStorage.getItem('kc-preset') || mine; } catch {}
     // A link must not silently lower protection.
     if (!order.includes(level) || (order.indexOf(level) < order.indexOf(mine) &&
-        !confirm(tr('This invitation uses a weaker level ({level}) that may expose your IP. Use it?', { level })))) throw new Error('rejected');
+        localStorage.getItem('kc-level-notice') !== '0' &&
+        !confirm(tr('This room is set to a lower security level than yours. The room level is {level}: {does} Enter?', { level: PRESETS[level].name, does: tr(PRESETS[level].plain) })))) throw new Error('rejected');
     if (level === 'onion' && !onionMode){ alert(tr('This invitation needs KyaniteDesktop (onion level).')); throw new Error('rejected'); }
     field('level').value = level;
     if (room && secret){ field('room').value = room; field('password').value = secret; pending = { room: room.toLowerCase(), secret, root, onion }; }

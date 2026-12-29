@@ -6,13 +6,13 @@ export const PRESETS = {
     tech:'Tor onion services · no TURN · same message encryption as Max Security' },
   max: { name:'Max Security (with TURN)', tor:true, relay:true, save:false,
     plain:'Hides your IP with Tor and never stores new passwords. If Tor is not working, it does not connect. Slowest.',
-    tech:'Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 + X448 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)' },
+    tech:'Required Tor check · TURN relay only · AES-256-GCM + MYSX-256 v2 · ML-KEM-1024 + HQC-256 · X448 + P-521 · Argon2id 64 MiB · Tor: X25519 ntor, AES (not post-quantum)' },
   balanced: { name:'Private', tor:false, relay:true, save:true,
     plain:'Other people do not see your IP and your rooms are remembered. Tor is not required, so the relay servers can see your IP.',
-    tech:'TURN relay only · same message encryption as Max Security · passwords stored unencrypted on this device' },
+    tech:'TURN relay only · AES-256-GCM · ML-KEM-1024 · X448 · Argon2id 64 MiB · passwords stored unencrypted on this device' },
   fast: { name:'Fast', tor:false, relay:false, save:true,
     plain:'Connects directly when possible. People in your rooms can see your IP address.',
-    tech:'No Tor check · direct WebRTC or TURN · same message encryption as Max Security · passwords stored unencrypted' }
+    tech:'No Tor check · direct WebRTC or TURN · AES-256-GCM · ML-KEM-1024 · X448 · Argon2id 64 MiB · passwords stored unencrypted' }
 };
 // The onion level needs kyanite-onion beside the page.
 export const usable = key => key !== 'onion' || onionMode;

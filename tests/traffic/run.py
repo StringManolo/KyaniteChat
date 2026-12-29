@@ -126,6 +126,16 @@ def fake_tor():    # SELFTEST only: a SOCKS5 server that knows the two fake onio
     s = socket.create_server(('127.0.0.1', 9055))
     threading.Thread(target=lambda: [threading.Thread(target=client, args=(s.accept()[0],), daemon=True).start() for _ in iter(int, 1)], daemon=True).start()
 
+def explain(browsers):
+    """Prints to the job log what the app itself said, so a failure can be read without the artifacts."""
+    for x in browsers:
+        print(f'--- {x.name}: {x.status()}', flush=True)
+        for l in [l for l in x.console if re.search(r'\[(file|conn|ice|msg)\]|error|warn', l, re.I)][-25:]:
+            print(f'    {x.name} {l[:220]}', flush=True)
+        sizes = x.page.evaluate("""() => { const o = {}; for (const e of window.__log) if (e.layer.startsWith('webrtc')) {
+            const k = e.direction; o[k] ??= { messages: 0, bytes: 0 }; o[k].messages++; o[k].bytes += e.length || 0; } return o; }""")
+        print(f'    {x.name} data channel: {sizes}', flush=True)
+
 def scenario(pw, devices, name, level, desktop):
     folder = OUT / name; folder.mkdir(exist_ok=True)
     result = dict(name=name, level=level, desktop=desktop, steps={}, error=None)
@@ -142,11 +152,16 @@ def scenario(pw, devices, name, level, desktop):
         link = wait(lambda: A.page.input_value(f + '[data-invite]'), 90)
         step['invitation created'] = bool(link)
         A.shot(folder, '1-invitation'); A.page.click(f + 'button[type=submit]')
+        if level == 'max' and not desktop:   # a plain browser without Tor must not connect at all
+            step['refuses to connect without Tor'] = bool(wait(lambda: 'Tor is not available' in A.page.inner_text('body'), 60))
+            A.shot(folder, '3-refused'); return result
         B.page.click('#newChatBtn'); B.page.fill(f + '[name=room]', link); B.shot(folder, '2-paste'); B.page.click(f + 'button[type=submit]')
         step['peers connected'] = bool(wait(lambda: all('1 peer' in x.status() for x in browsers), 420))
         for x in browsers: x.shot(folder, '3-connected')
         result['status'] = {x.name: x.status() for x in browsers}
         if not step['peers connected']: return result
+        if level == 'balanced':
+            step['both sides use a relay'] = bool(wait(lambda: all('relay' in x.status() for x in browsers), 60))
         time.sleep(10)
         marker = f'KYANITE-MARKER-{name}'; result['marker'] = marker
         A.page.fill('#input', marker); A.page.click('#send')
@@ -155,7 +170,8 @@ def scenario(pw, devices, name, level, desktop):
             body = (f'{marker} file from {src.name}\n'.encode() * 4000)[:65536]
             digest = hashlib.sha256(body).hexdigest()
             src.page.set_input_files('#filePicker', {'name': f'{name}-from-{src.name}.txt', 'mimeType': 'text/plain', 'buffer': body})
-            step[f'file {src.name} to {dst.name} (same SHA-256)'] = bool(wait(lambda: digest in dst.page.evaluate('window.__blobs'), 300))
+            ok = step[f'file {src.name} to {dst.name} (same SHA-256)'] = bool(wait(lambda: digest in dst.page.evaluate('window.__blobs'), 180))
+            if not ok: explain(browsers)
             src.close_dialogs()
         time.sleep(5)
         for x in browsers: x.close_dialogs(); x.shot(folder, '4-after')
@@ -188,7 +204,8 @@ def main():
     finally:
         cap.send_signal(signal.SIGINT); cap.wait()
     plan = [('desktop-onion', 'onion', True), ('desktop-max', 'max', True), ('desktop-private', 'balanced', True),
-            ('desktop-fast', 'fast', True), ('web-fast', 'fast', False)]
+            ('desktop-fast', 'fast', True), ('web-fast', 'fast', False),
+            ('web-private', 'balanced', False), ('web-max', 'max', False)]
     if os.environ.get('ONLY'): plan = [p for p in plan if p[0] in os.environ['ONLY'].split(',')]
     results = []
     with sync_playwright() as pw:

@@ -25,8 +25,9 @@ Max Security (onion) es el nivel por defecto en Kyanite Desktop: no usa relays n
 ![Arquitectura de Kyanite Chat](docs/kyanite-architecture.es.svg)
 
 ## Cifrado
-- Contraseña de sala: Argon2id y después AES-256-GCM + MYSX-256 (experimental).
-- Cada par de participantes añade una capa de sesión: ML-KEM-1024 + HQC-256 + X448.
+- Todas las salas: AES-256-GCM, ML-KEM-1024 y X448, con la contraseña de sala a través de Argon2id.
+- Las salas Max Security y onion añaden MYSX-256 (experimental), HQC-256 y P-521.
+- El nivel lo fija la sala y todos los que entran usan el mismo.
 - Identidad opcional: firmas Ed448 + ML-DSA-87.
 - La contraseña maestra cifra salas, contactos y mensajes guardados, pero no las identidades de confianza, los ajustes ni los logs.
 

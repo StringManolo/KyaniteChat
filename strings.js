@@ -1,6 +1,9 @@
 // Longer texts, keyed by the English sentence. Missing entries stay in English.
 import { getLang } from './i18n.js';
 const EXTRA = { es: {
+ "This room is set to a lower security level than yours. The room level is {level}: {does} Enter?": "Esta sala está configurada con un nivel de seguridad inferior al tuyo. El nivel de la sala es {level}: {does} ¿Entrar?",
+ "Warn me when a room has a lower security level than mine": "Avisarme cuando una sala tenga un nivel de seguridad inferior al mío",
+ "Someone here uses another encryption level or an older version, so you cannot talk. Update both devices and join with the invitation of whoever created the room.": "Alguien aquí usa otro nivel de cifrado o una versión anterior, así que no podéis hablar. Actualizad los dos dispositivos y entrad con la invitación de quien creó la sala.",
  "This invitation is incomplete or damaged. Copy the whole link and paste it again.": "Esta invitación está incompleta o dañada. Copia el enlace entero y pégalo de nuevo.",
  "Got an invitation? Paste it here.": "¿Tienes una invitación? Pégala aquí.",
  "The invitation could not be created: {error}": "No se pudo crear la invitación: {error}",
@@ -120,6 +123,9 @@ const EXTRA = { es: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Conecta directo cuando puede. La gente de tus salas puede ver tu IP."
 },
 de: {
+ "This room is set to a lower security level than yours. The room level is {level}: {does} Enter?": "Dieser Raum hat eine niedrigere Sicherheitsstufe als deine. Die Stufe des Raums ist {level}: {does} Beitreten?",
+ "Warn me when a room has a lower security level than mine": "Warnen, wenn ein Raum eine niedrigere Sicherheitsstufe hat als meine",
+ "Someone here uses another encryption level or an older version, so you cannot talk. Update both devices and join with the invitation of whoever created the room.": "Jemand hier nutzt eine andere Verschlüsselungsstufe oder eine ältere Version, daher könnt ihr nicht sprechen. Beide Geräte aktualisieren und mit der Einladung des Erstellers beitreten.",
  "This invitation is incomplete or damaged. Copy the whole link and paste it again.": "Diese Einladung ist unvollständig oder beschädigt. Kopiere den ganzen Link und füge ihn erneut ein.",
  "Got an invitation? Paste it here.": "Einladung erhalten? Hier einfügen.",
  "The invitation could not be created: {error}": "Die Einladung konnte nicht erstellt werden: {error}",
@@ -239,6 +245,9 @@ de: {
  "Connects directly when possible. People in your rooms can see your IP address.": "Verbindet nach Möglichkeit direkt. Personen in deinen Räumen können deine IP sehen."
 },
 zh: {
+ "This room is set to a lower security level than yours. The room level is {level}: {does} Enter?": "此房间的安全级别低于你的级别。房间级别为 {level}：{does} 要进入吗？",
+ "Warn me when a room has a lower security level than mine": "当房间的安全级别低于我的级别时提醒我",
+ "Someone here uses another encryption level or an older version, so you cannot talk. Update both devices and join with the invitation of whoever created the room.": "这里有人使用不同的加密级别或旧版本，因此无法通话。请更新双方设备，并使用房间创建者的邀请加入。",
  "This invitation is incomplete or damaged. Copy the whole link and paste it again.": "邀请链接不完整或已损坏。请复制完整链接后重新粘贴。",
  "Got an invitation? Paste it here.": "收到邀请了吗？请粘贴到这里。",
  "The invitation could not be created: {error}": "无法创建邀请：{error}",
@@ -358,6 +367,9 @@ zh: {
  "Connects directly when possible. People in your rooms can see your IP address.": "尽可能直接连接。房间内的人能看到你的 IP 地址。"
 },
 ru: {
+ "This room is set to a lower security level than yours. The room level is {level}: {does} Enter?": "У этой комнаты уровень защиты ниже вашего. Уровень комнаты — {level}: {does} Войти?",
+ "Warn me when a room has a lower security level than mine": "Предупреждать, если уровень защиты комнаты ниже моего",
+ "Someone here uses another encryption level or an older version, so you cannot talk. Update both devices and join with the invitation of whoever created the room.": "Кто-то здесь использует другой уровень шифрования или старую версию, поэтому общаться нельзя. Обновите оба устройства и войдите по приглашению создателя комнаты.",
  "This invitation is incomplete or damaged. Copy the whole link and paste it again.": "Приглашение неполное или повреждено. Скопируйте всю ссылку и вставьте снова.",
  "Got an invitation? Paste it here.": "Есть приглашение? Вставьте его сюда.",
  "The invitation could not be created: {error}": "Не удалось создать приглашение: {error}",

@@ -94,3 +94,6 @@
 - [ ] Invitación pegada sin su principio o con texto delante, y nombres de sala sin distinguir mayúsculas. Falta probarlo en dispositivos
 - [ ] Invitación que llega tecla a tecla desde el portapapeles: se interpreta solo cuando está completa. Falta probarlo en KyaniteAndroid
 - [ ] Workflow manual "Traffic report": pruebas reales con captura de tráfico. Falta ejecutarlo en Actions
+- [ ] Private: sin STUN. Informe de tráfico: comprobaciones según el nivel. Falta probarlo en Actions
+- [ ] Max, Private y Fast en Desktop: los archivos no llegan en el informe de tráfico
+- [ ] Criptografía según el nivel de la sala y aviso de nivel inferior. Rompe la compatibilidad: actualizar todos los dispositivos. Falta probarlo en dispositivos

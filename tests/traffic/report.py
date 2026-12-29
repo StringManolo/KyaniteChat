@@ -17,14 +17,27 @@ def fields(pcap, names, flt=None):
     return [l.split('\t') for l in tshark(pcap, *args).splitlines()]
 
 def dump(folder, pcap, name, args):
-    path = folder / name
-    with open(path, 'w') as fh:
-        subprocess.run(['tshark', '-r', str(pcap), *[a for p in meta['socks'] for a in ('-d', f'tcp.port=={p},socks')],
-                        *(['-o', f'tls.keylog_file:{folder}/tls-keys.log'] if (folder / 'tls-keys.log').exists() else []), *args], stdout=fh, stderr=subprocess.DEVNULL)
-    subprocess.run(['gzip', '-9f', str(path)])
-    big = folder / (name + '.gz')
-    if big.stat().st_size > 45_000_000:     # GitHub refuses large files
-        subprocess.run(['split', '-b', '45M', str(big), str(big) + '.part-']); big.unlink()
+    """Compressed on the fly: a full decode is many times the size of the capture."""
+    keys = folder / 'tls-keys.log'
+    cmd = ['tshark', '-r', str(pcap), *[a for p in meta['socks'] for a in ('-d', f'tcp.port=={p},socks')],
+           *(['-o', f'tls.keylog_file:{keys}'] if keys.exists() else []), *args]
+    with open(folder / (name + '.gz'), 'wb') as fh:
+        t = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        subprocess.run(['gzip', '-6'], stdin=t.stdout, stdout=fh); t.wait()
+
+def bundle(folder):
+    """The heavy files go to a release asset: the branch cannot take files over 100 MB."""
+    names = [n for n in ('traffic.pcap', 'tls-keys.log', 'packets-decoded.txt.gz', 'packets-hex.txt.gz') if (folder / n).exists()]
+    (OUT / '_release').mkdir(exist_ok=True)
+    asset = OUT / '_release' / f'{folder.name}.tar.gz'
+    subprocess.run(['tar', '-czf', str(asset), '-C', str(folder), *names], check=True)
+    for n in names: (folder / n).unlink()
+    return asset
+
+def connections(pcap):
+    """The biggest TCP conversations, loopback included: shows where the volume comes from."""
+    lines = [l for l in tshark(pcap, '-q', '-z', 'conv,tcp').splitlines() if '<->' in l]
+    return 'Largest TCP conversations (loopback included):\n\n```\n' + '\n'.join(lines[:15]) + '\n```\n'
 
 def public(ip):
     try: return ipaddress.ip_address(ip).is_global
@@ -75,13 +88,19 @@ for folder in sorted(p for p in OUT.iterdir() if (p / 'traffic.pcap').exists()):
     outside = [k for k in dest if k[0] not in relays]
     marker = res.get('marker')
     checks = {}
-    if res.get('desktop') and name != '00-tor-bootstrap':
+    # Each level is held to what it promises: only Max and onion promise Tor.
+    if res.get('desktop') and res.get('level') in ('onion', 'max'):
         checks['every public destination is a Tor relay'] = not outside
         checks['no UDP to the internet'] = not any(k[1] == 'UDP' for k in dest)
         checks['no DNS queries'] = not dns
+    if res.get('level') == 'balanced':
+        checks['no STUN server is looked up'] = not any('stun' in k[0] for k in dns)
     if marker:
         checks['test message never appears in clear on the network'] = marker.encode() not in (folder / 'traffic.pcap').read_bytes()
     all_checks = {**res['steps'], **checks}
+    if outside and res.get('desktop') and name != '00-tor-bootstrap':
+        print(f'--- {name}: public destinations that are not Tor relays', flush=True)
+        for k in sorted(outside, key=lambda k: -dest[k])[:15]: print(f'    {k[0]} {k[1]}/{k[2]} packets={dest[k]} bytes={size[k]}', flush=True)
     failed = [k for k, v in all_checks.items() if not v] + (['script error'] if res.get('error') else [])
     summary.append((f'[{name}](#{name})', 'PASS' if not failed else 'FAIL: ' + ', '.join(failed)))
     body.append(f'\n## {name}\n')
@@ -92,9 +111,14 @@ for folder in sorted(p for p in OUT.iterdir() if (p / 'traffic.pcap').exists()):
     body.append('\n### Asked through the SOCKS proxy\n\n' + table(['Name', 'Address', 'Port', 'Packets'], [(*(list(k) + ['', '', ''])[:3], n) for k, n in socks.most_common(60)]))
     body.append('\n### DNS queries\n\n' + table(['Name', 'Server', 'Count'], [(k[0], k[1], n) for k, n in dns.most_common()]))
     body.append(layers(folder, marker))
-    dump(folder, pcap := folder / 'traffic.pcap', 'packets-decoded.txt', ['-V'])
+    pcap = folder / 'traffic.pcap'
+    body.append('\n' + connections(pcap))
+    dump(folder, pcap, 'packets-decoded.txt', ['-V'])
     dump(folder, pcap, 'packets-hex.txt', ['-x'])
-    body.append('\n### Files\n\n' + ' · '.join(f'[{p.name}]({name}/{p.name})' for p in sorted(folder.iterdir()) if p.suffix != '.png') + '\n\n')
+    asset = bundle(folder)
+    body.append(f'\n### Files\n\n[{asset.name}](https://github.com/{os.environ.get('GITHUB_REPOSITORY', 'StringManolo/KyaniteChat')}/releases/download/traffic-captures/{asset.name}) '
+                f'({asset.stat().st_size / 1e6:.1f} MB: pcap, TLS keys, decoded and hex packets) · '
+                + ' · '.join(f'[{p.name}]({name}/{p.name})' for p in sorted(folder.iterdir()) if p.suffix != '.png') + '\n\n')
     body.append(' '.join(f'<a href="{name}/{p.name}"><img src="{name}/{p.name}" width="240" alt="{p.stem}"></a>' for p in sorted(folder.glob('*.png'))) + '\n')
 (OUT / 'README.md').write_text('\n'.join(report) + '\n## Summary\n\n' + table(['Scenario', 'Result'], summary) + ''.join(body))
 print(table(['Scenario', 'Result'], summary))

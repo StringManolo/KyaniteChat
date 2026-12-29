@@ -25,8 +25,9 @@ Max Security (onion) ist in Kyanite Desktop der Standard: ohne Relay- und Signal
 ![Architektur von Kyanite Chat](docs/kyanite-architecture.de.svg)
 
 ## Verschlüsselung
-- Raumpasswort: Argon2id, dann AES-256-GCM + MYSX-256 (experimentell).
-- Jedes Teilnehmerpaar hat zusätzlich eine Sitzungsschicht: ML-KEM-1024 + HQC-256 + X448.
+- Alle Räume: AES-256-GCM, ML-KEM-1024 und X448, das Raumpasswort über Argon2id.
+- Max-Security- und Onion-Räume ergänzen MYSX-256 (experimentell), HQC-256 und P-521.
+- Der Raum legt die Stufe fest, und alle darin verwenden sie.
 - Optionale Identität: Signaturen mit Ed448 + ML-DSA-87.
 - Ein Master-Passwort verschlüsselt gespeicherte Räume, Kontakte und Nachrichten, aber nicht vertraute Identitäten, Einstellungen oder Logs.
 

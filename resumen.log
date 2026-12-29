@@ -1,0 +1,27 @@
+capture	Run the app and capture every packet	2026-12-29T17:04:19.0607131Z device A: started, SOCKS 127.0.0.1:9050
+capture	Run the app and capture every packet	2026-12-29T17:04:20.0618422Z device B: started, SOCKS 127.0.0.1:42673
+capture	Run the app and capture every packet	2026-12-29T17:04:20.0619209Z device A: waiting for its onion service
+capture	Run the app and capture every packet	2026-12-29T17:04:37.4711282Z device A: onion service reachable
+capture	Run the app and capture every packet	2026-12-29T17:04:37.4713125Z device B: waiting for its onion service
+capture	Run the app and capture every packet	2026-12-29T17:04:45.0943298Z device B: onion service reachable
+capture	Run the app and capture every packet	2026-12-29T17:04:45.3224847Z === scenario desktop-onion
+capture	Run the app and capture every packet	2026-12-29T17:05:35.7175813Z {"invitation created": true, "peers connected": true, "message A to B": true, "file A to B (same SHA-256)": true, "file B to A (same SHA-256)": true} 
+capture	Run the app and capture every packet	2026-12-29T17:05:35.7176496Z === scenario desktop-max
+capture	Run the app and capture every packet	2026-12-29T17:16:24.8409239Z {"invitation created": true, "peers connected": true, "message A to B": true, "file A to B (same SHA-256)": false, "file B to A (same SHA-256)": false} 
+capture	Run the app and capture every packet	2026-12-29T17:16:24.8410160Z === scenario desktop-private
+capture	Run the app and capture every packet	2026-12-29T17:27:09.9637553Z {"invitation created": true, "peers connected": true, "message A to B": true, "file A to B (same SHA-256)": false, "file B to A (same SHA-256)": false} 
+capture	Run the app and capture every packet	2026-12-29T17:27:09.9638252Z === scenario desktop-fast
+capture	Run the app and capture every packet	2026-12-29T17:37:53.1377397Z {"invitation created": true, "peers connected": true, "message A to B": true, "file A to B (same SHA-256)": false, "file B to A (same SHA-256)": false} 
+capture	Run the app and capture every packet	2026-12-29T17:37:53.1378049Z === scenario web-fast
+capture	Run the app and capture every packet	2026-12-29T17:38:31.5214610Z {"invitation created": true, "peers connected": true, "message A to B": true, "file A to B (same SHA-256)": true, "file B to A (same SHA-256)": true} 
+capture	Run the app and capture every packet	2026-12-29T17:46:41.2133840Z | Scenario | Result |
+capture	Run the app and capture every packet	2026-12-29T17:46:41.2134548Z | [00-tor-bootstrap](#00-tor-bootstrap) | PASS |
+capture	Run the app and capture every packet	2026-12-29T17:46:41.2135031Z | [desktop-fast](#desktop-fast) | FAIL: file A to B (same SHA-256), file B to A (same SHA-256), every public destination is a Tor relay |
+capture	Run the app and capture every packet	2026-12-29T17:46:41.2135574Z | [desktop-max](#desktop-max) | FAIL: file A to B (same SHA-256), file B to A (same SHA-256), every public destination is a Tor relay |
+capture	Run the app and capture every packet	2026-12-29T17:46:41.2135955Z | [desktop-onion](#desktop-onion) | PASS |
+capture	Run the app and capture every packet	2026-12-29T17:46:41.2136353Z | [desktop-private](#desktop-private) | FAIL: file A to B (same SHA-256), file B to A (same SHA-256), every public destination is a Tor relay |
+capture	Run the app and capture every packet	2026-12-29T17:46:41.2136748Z | [web-fast](#web-fast) | PASS |
+capture	Keep a copy of everything	2026-12-29T17:46:57.7487164Z Error: EACCES: permission denied, open '/home/runner/work/KyaniteChat/KyaniteChat/out/desktop-fast/tls-keys.log'
+capture	Keep a copy of everything	2026-12-29T17:46:57.7539272Z     throw new Error('An error has occurred during zip creation for the artifact');
+capture	Keep a copy of everything	2026-12-29T17:46:57.7539778Z Error: An error has occurred during zip creation for the artifact
+capture	Keep a copy of everything	2026-12-29T17:46:57.7540220Z     at Archiver.zipErrorCallback (/home/runner/work/_actions/actions/upload-artifact/v4/dist/upload/index.js:3811:11)

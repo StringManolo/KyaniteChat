@@ -36,6 +36,9 @@ const TURN_SERVERS = [
 // Levels that require Tor: TURN over TCP only, which a SOCKS proxy can carry, and no STUN.
 const TOR_SERVERS = TURN_SERVERS.filter(s => s.username).map(s => ({ ...s, urls: s.urls.filter(u => u.endsWith('transport=tcp')) }));
 
+// Relay-only levels get no STUN either: the browser would still contact it and show it the IP.
+const RELAY_SERVERS = TURN_SERVERS.filter(s => s.username);
+
 // A relay passes only if data really crosses it: two relay-only connections through that one URL.
 function testRelay(url, { username, credential }){
   return new Promise(done => {
@@ -118,6 +121,7 @@ class CryptoClient {
     this.worker = new Worker('./modules/crypto.worker.js', { type:'module' });
     this.pending = new Map();
     this.nextId = 0;
+    this.strong = new Set(); // rooms whose level adds the second set of algorithms
     this.worker.onmessage = e => {
       const { id, result, error } = e.data;
       const p = this.pending.get(id);
@@ -134,8 +138,8 @@ class CryptoClient {
     });
   }
   setKey(roomId, password, salt){ return this.call('setKey', roomId, { password, salt }); }
-  encrypt(roomId, password, salt, data){ return this.call('encrypt', roomId, { password, salt, data }); }
-  decrypt(roomId, password, salt, iv, data){ return this.call('decrypt', roomId, { password, salt, iv, data }); }
+  encrypt(roomId, password, salt, data){ return this.call('encrypt', roomId, { password, salt, data, strong: this.strong.has(roomId) }); }
+  decrypt(roomId, password, salt, iv, data){ return this.call('decrypt', roomId, { password, salt, iv, data, strong: this.strong.has(roomId) }); }
   signal(roomId, password, salt){ return this.call('signal', roomId, { password, salt }); }
   drop(roomId){ return this.call('drop', roomId, {}); }
 }
@@ -421,6 +425,9 @@ class Room {
     if (!onion && PRESETS[this.level].tor && !(await torReady())) return warn('Tor is not available, so the chat did not connect.');
     if (this.trysteroRoom) return;
     this.status = 'connecting';
+    // The room's level decides the encryption; everyone in it must match.
+    const strong = this.level === 'max' || this.level === 'onion';
+    if (strong) cryptoClient.strong.add(this.id); else cryptoClient.strong.delete(this.id);
     UI.updateRoomStatus(this);
     Logger.info('conn', `Conectando a "${this.name}" (${this.strategy || state.settings.strategy})`);
 
@@ -429,7 +436,7 @@ class Room {
       appId: APP_ID,
       password: await cryptoClient.signal(this.id, this.password || '', 'p2p-chat-v1:'+this.name),
       turnConfig: tor ? TOR_SERVERS : TURN_SERVERS,
-      rtcConfig: { iceTransportPolicy: relay ? 'relay' : 'all', ...(tor && { iceServers: TOR_SERVERS }) }
+      rtcConfig: { iceTransportPolicy: relay ? 'relay' : 'all', ...(relay && { iceServers: tor ? TOR_SERVERS : RELAY_SERVERS }) }
     };
 
     const strategy = onion ? 'onion' : (this.strategy !== 'onion' && this.strategy) || state.settings.strategy;
@@ -498,7 +505,7 @@ class Room {
       Logger.ok('conn', `Peer conectado: ${peerId.slice(0,8)}`);
       this.peers.set(peerId, { nickname: null, sas: null, verified: false });
       const peer = this.peers.get(peerId);
-      peer.kem = createSession();
+      peer.kem = createSession(strong);
       this.sendCtrl({ t:'hello', h: peer.kem.hello }, peerId);
       peer.kem.ready.then(async binding => {
         await announce(this, peerId, binding);
@@ -547,7 +554,7 @@ class Room {
   }
   clearPeerWarn(){ clearTimeout(this.peerWarnTimer); this.peerWarnTimer = null; this.showNoPeerHint = false; }
 
-  hasRecipient(){ return [...this.peers.values()].some(p => allowed(this, p)); }
+  hasRecipient(){ return [...this.peers.values()].some(p => !p.mismatch && allowed(this, p)); }
   async flushPending(){
     if (!this.hasRecipient()) return;
     const pending = this.messages.filter(m => m.status === 'pending' && m.self);
@@ -585,9 +592,12 @@ class Room {
       const rank = ['fast','balanced','max','onion'], level = payload.level;
       if (!state.locked && /^dm-[a-z0-9]+$/.test(payload.room) && isStr(payload.secret, 128) && payload.secret.length >= 32 && Object.hasOwn(PRESETS, level) &&
           confirm(tr('{who} invites you to a private chat ({level}). Accept?', { who, level: PRESETS[level].name })) &&
-          (rank.indexOf(level) >= rank.indexOf(this.level) ||
-           confirm(tr('This invitation uses a weaker level ({level}) that may expose your IP. Use it?', { level: PRESETS[level].name }))))
+          (rank.indexOf(level) >= rank.indexOf(preset.id) || localStorage.getItem('kc-level-notice') === '0' ||
+           confirm(tr('This room is set to a lower security level than yours. The room level is {level}: {does} Enter?', { level: PRESETS[level].name, does: tr(PRESETS[level].plain) }))))
         await openPrivate(payload, who, this.nickname);
+    } else if (payload.t === 'hello' && peer.kem && payload.h?.s !== (cryptoClient.strong.has(this.id) ? 1 : 0)){
+      peer.kem = null; peer.hs = null; peer.mismatch = true;
+      warn('Someone here uses another encryption level or an older version, so you cannot talk. Update both devices and join with the invitation of whoever created the room.');
     } else if (payload.t === 'hello' && peer.kem){
       const c = peer.kem.onHello(payload.h);
       if (c) this.sendCtrl({ t:'ct', c }, peerId);
@@ -1402,6 +1412,8 @@ function applyTranslations(){
   for (const [id, k] of [['newChatBtn','new_room'],['securityBtn','security'],['menuBtn','settings_contacts']])
     document.getElementById(id)?.setAttribute('data-label', t(k));
   localizePresets();
+  const noticeText = document.querySelector('[data-level-notice]');
+  if (noticeText) noticeText.textContent = tr('Warn me when a room has a lower security level than mine');
   for (const [sel, k] of [['#menuBtn','settings_contacts'],['#newChatBtn','new_room'],['#send','send'],['#attach','attach']]){
     const el = document.querySelector(sel); if (el && t(k) !== k){ el.title = t(k); el.ariaLabel = t(k); }
   }
@@ -1668,6 +1680,9 @@ async function init(){
   document.getElementById('optStrategy').value = state.settings.strategy;
   document.getElementById('optSavePw').checked = state.settings.savePasswords;
   document.getElementById('optSaveFiles').checked = state.settings.saveFiles;
+  const notice = document.getElementById('optLevelNotice');
+  notice.checked = localStorage.getItem('kc-level-notice') !== '0';
+  notice.onchange = () => localStorage.setItem('kc-level-notice', notice.checked ? '1' : '0');
   document.getElementById('optTheme').value = state.settings.theme;
   document.getElementById('optFont').value = state.settings.fontSize;
   document.getElementById('optLang').value = state.settings.lang;

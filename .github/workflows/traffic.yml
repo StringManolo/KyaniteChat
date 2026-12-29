@@ -1,6 +1,10 @@
 name: Traffic report
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Cases to run, comma separated (empty = all): desktop-onion,desktop-max,desktop-private,desktop-fast,web-fast,web-private,web-max'
+        default: ''
 permissions:
   contents: write
 concurrency: traffic-report
@@ -14,26 +18,33 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: StringManolo/KyaniteDesktop, path: kd, persist-credentials: false }
       - name: Run the app and capture every packet
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           mkdir -p out
-          docker run --rm --cap-add NET_RAW --cap-add NET_ADMIN -e GITHUB_SHA \
+          docker run --rm --cap-add NET_RAW --cap-add NET_ADMIN -e GITHUB_SHA -e GITHUB_REPOSITORY -e ONLY \
+            -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
             -v "$PWD:/repo:ro" -v "$PWD/out:/out" debian:trixie bash /repo/tests/traffic/entry.sh
       - name: Keep a copy of everything
         if: always()
         uses: actions/upload-artifact@v4
         with: { name: traffic-report, path: out }
-      - name: Publish to the traffic-report branch
+      - name: Publish the captures as a release and the report as a branch
         if: always()
         env:
-          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           test -f out/README.md || exit 0
-          sudo chown -R "$USER" out && cd out
+          head -c 60000 out/README.md >> "$GITHUB_STEP_SUMMARY"
+          mv out/_release /tmp/release
+          gh release delete traffic-captures --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create traffic-captures /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --latest=false --title "Traffic report" --notes "Captures of the last traffic test. Report: https://github.com/$GITHUB_REPOSITORY/blob/traffic-report/README.md"
+          cd out
           git init -q -b traffic-report
           git config user.name github-actions
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add -A && git commit -qm "Traffic report for $GITHUB_SHA"
-          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" traffic-report
-          cat README.md | head -c 60000 >> "$GITHUB_STEP_SUMMARY"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" traffic-report
       - name: Fail if any check failed
         run: "! grep -q '| FAIL' out/README.md"

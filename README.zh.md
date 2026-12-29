@@ -25,8 +25,9 @@
 ![Kyanite Chat 架构图](docs/kyanite-architecture.zh.svg)
 
 ## 加密
-- 房间密码：Argon2id，然后 AES-256-GCM + MYSX-256（实验性）。
-- 每对成员之间另有会话加密层：ML-KEM-1024 + HQC-256 + X448。
+- 所有房间：AES-256-GCM、ML-KEM-1024 和 X448，房间密码经 Argon2id 处理。
+- Max Security 和洋葱房间另加 MYSX-256（实验性）、HQC-256 和 P-521。
+- 级别由房间决定，房间内所有人使用同一级别。
 - 可选身份：Ed448 + ML-DSA-87 签名。
 - 主密码加密已保存的房间、联系人和消息，但不加密受信任的身份、设置和日志。
 
