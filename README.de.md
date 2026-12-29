@@ -35,3 +35,6 @@ Signaling (BitTorrent, Nostr, MQTT) und TURN-Relays sind öffentliche Server Dri
 
 ## Ausführen oder ändern
 Den Ordner über HTTPS oder localhost ausliefern: `python3 -m http.server 8080`. Die gebündelten Module werden aus `src/` gebaut (siehe `src/BUILD.md`). Offene Aufgaben: [PENDING.md](PENDING.md).
+
+## Traffic-Bericht
+[Alle Pakete eines echten Testlaufs, mit Mitschnitten und Screenshots](https://github.com/stringmanolo/KyaniteChat/blob/traffic-report/README.md).

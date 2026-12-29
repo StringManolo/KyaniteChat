@@ -35,3 +35,6 @@ El signaling (BitTorrent, Nostr, MQTT) y los relays TURN son servidores público
 
 ## Ejecutar o modificar
 Sirve la carpeta por HTTPS o localhost: `python3 -m http.server 8080`. Los módulos empaquetados se generan desde `src/` (ver `src/BUILD.md`). Lo pendiente: [PENDING.md](PENDING.md).
+
+## Informe de tráfico
+[Todos los paquetes de una prueba real, con capturas y pantallazos](https://github.com/stringmanolo/KyaniteChat/blob/traffic-report/README.md).

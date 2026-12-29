@@ -1,0 +1,39 @@
+name: Traffic report
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: traffic-report
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: StringManolo/KyaniteDesktop, path: kd, persist-credentials: false }
+      - name: Run the app and capture every packet
+        run: |
+          mkdir -p out
+          docker run --rm --cap-add NET_RAW --cap-add NET_ADMIN -e GITHUB_SHA \
+            -v "$PWD:/repo:ro" -v "$PWD/out:/out" debian:trixie bash /repo/tests/traffic/entry.sh
+      - name: Keep a copy of everything
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: traffic-report, path: out }
+      - name: Publish to the traffic-report branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          test -f out/README.md || exit 0
+          sudo chown -R "$USER" out && cd out
+          git init -q -b traffic-report
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "Traffic report for $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" traffic-report
+          cat README.md | head -c 60000 >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail if any check failed
+        run: "! grep -q '| FAIL' out/README.md"

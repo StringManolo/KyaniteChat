@@ -35,3 +35,6 @@
 
 ## Запуск и изменение
 Раздайте папку по HTTPS или localhost: `python3 -m http.server 8080`. Сборные модули создаются из `src/` (см. `src/BUILD.md`). Что осталось сделать: [PENDING.md](PENDING.md).
+
+## Отчёт о трафике
+[Все пакеты реального тестового запуска, с дампами и снимками экрана](https://github.com/stringmanolo/KyaniteChat/blob/traffic-report/README.md).

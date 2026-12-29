@@ -35,3 +35,6 @@
 
 ## 运行或修改
 通过 HTTPS 或 localhost 提供此文件夹：`python3 -m http.server 8080`。打包模块由 `src/` 生成（见 `src/BUILD.md`）。待办事项：[PENDING.md](PENDING.md)。
+
+## 流量报告
+[一次真实测试的全部数据包，附抓包文件和截图](https://github.com/stringmanolo/KyaniteChat/blob/traffic-report/README.md).

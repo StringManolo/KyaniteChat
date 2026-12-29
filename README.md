@@ -35,3 +35,6 @@ Signaling (BitTorrent, Nostr, MQTT) and TURN relays are public third-party serve
 
 ## Run or modify
 Serve the folder over HTTPS or localhost: `python3 -m http.server 8080`. Bundled modules are built from `src/` (see `src/BUILD.md`). Pending work: [PENDING.md](PENDING.md).
+
+## Traffic report
+[Every packet of a real test run, with captures and screenshots](https://github.com/stringmanolo/KyaniteChat/blob/traffic-report/README.md).
