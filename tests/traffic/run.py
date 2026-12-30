@@ -136,6 +136,21 @@ def explain(browsers):
             const k = e.direction; o[k] ??= { messages: 0, bytes: 0 }; o[k].messages++; o[k].bytes += e.length || 0; } return o; }""")
         print(f'    {x.name} data channel: {sizes}', flush=True)
 
+def transfer(src, dst, digest, limit=900):
+    """Waits for the file, printing how much has arrived: tells a slow transfer from a stuck one."""
+    received = """() => window.__log.filter(e => e.layer.startsWith('webrtc') && e.direction === 'receive')
+        .reduce((n, e) => n + (e.length || 0), 0)"""
+    start, shown, before = time.time(), 0, dst.page.evaluate(received)
+    while time.time() - start < limit:
+        if digest in dst.page.evaluate('window.__blobs'):
+            print(f'    {src.name} to {dst.name}: file complete after {time.time() - start:.0f} s', flush=True)
+            return True
+        if time.time() - start >= shown + 30:
+            shown = time.time() - start
+            print(f'    {src.name} to {dst.name}: {shown:.0f} s, {dst.page.evaluate(received) - before} bytes received', flush=True)
+        time.sleep(2)
+    return False
+
 def scenario(pw, devices, name, level, desktop):
     folder = OUT / name; folder.mkdir(exist_ok=True)
     result = dict(name=name, level=level, desktop=desktop, steps={}, error=None)
@@ -170,7 +185,7 @@ def scenario(pw, devices, name, level, desktop):
             body = (f'{marker} file from {src.name}\n'.encode() * 4000)[:65536]
             digest = hashlib.sha256(body).hexdigest()
             src.page.set_input_files('#filePicker', {'name': f'{name}-from-{src.name}.txt', 'mimeType': 'text/plain', 'buffer': body})
-            ok = step[f'file {src.name} to {dst.name} (same SHA-256)'] = bool(wait(lambda: digest in dst.page.evaluate('window.__blobs'), 180))
+            ok = step[f'file {src.name} to {dst.name} (same SHA-256)'] = transfer(src, dst, digest)
             if not ok: explain(browsers)
             src.close_dialogs()
         time.sleep(5)

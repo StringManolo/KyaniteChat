@@ -40,7 +40,8 @@ def connections(pcap):
     return 'Largest TCP conversations (loopback included):\n\n```\n' + '\n'.join(lines[:15]) + '\n```\n'
 
 def public(ip):
-    try: return ipaddress.ip_address(ip).is_global
+    # Multicast (IGMP and the like) never leaves the local network.
+    try: a = ipaddress.ip_address(ip); return a.is_global and not a.is_multicast
     except ValueError: return False
 
 def analyse(folder):

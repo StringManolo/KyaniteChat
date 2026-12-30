@@ -97,3 +97,4 @@
 - [ ] Private: sin STUN. Informe de tráfico: comprobaciones según el nivel. Falta probarlo en Actions
 - [ ] Max, Private y Fast en Desktop: los archivos no llegan en el informe de tráfico
 - [ ] Criptografía según el nivel de la sala y aviso de nivel inferior. Rompe la compatibilidad: actualizar todos los dispositivos. Falta probarlo en dispositivos
+- [ ] Envío en binario de extremo a extremo. Rompe la compatibilidad. Falta medirlo sobre Tor

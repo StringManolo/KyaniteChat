@@ -37,15 +37,13 @@ export function createSession(strong){
       resolve(await keys(h, strong));
       bound(b64(await crypto.subtle.digest('SHA-512', h)));
     },
-    seal(obj, send){
+    // Bytes in, bytes out: 12-byte IV followed by the ciphertext.
+    seal(bytes, send){
       return chain = chain.then(async () => {
-        const c = await seal(await key, new TextEncoder().encode(JSON.stringify(obj)));
-        send({ iv: b64(c.iv), d: b64(c.data) });
+        const c = await seal(await key, bytes), out = new Uint8Array(12 + c.data.length);
+        out.set(c.iv); out.set(c.data, 12); send(out);
       }).catch(e => console.warn('seal', e));
     },
-    async open(b){
-      const d = await open(await key, un(b.iv), un(b.d));
-      return JSON.parse(new TextDecoder().decode(d));
-    }
+    async open(box){ return open(await key, box.subarray(0, 12), box.subarray(12)); }
   };
 }

@@ -19,6 +19,9 @@ export async function myOnion(){
 }
 
 const BATCH = 700000; // kyanite-onion accepts up to 1 MiB
+// The loopback API carries JSON, so bytes are base64 there, once.
+const toWire = d => d instanceof Uint8Array ? { $b: btoa(Array.from(d, c => String.fromCharCode(c)).join('')) } : d;
+const fromWire = d => typeof d?.$b === 'string' ? Uint8Array.from(atob(d.$b), c => c.charCodeAt(0)) : d;
 const rooms = new Map(), seen = new Set();
 let polling = false;
 async function poll(){
@@ -66,7 +69,8 @@ export function joinOnion(cfg, name, peerAddress){
     }
     p.busy = false;
   }
-  const queued = (p, a, d) => new Promise((ok, fail) => {
+  const queued = (p, a, data) => new Promise((ok, fail) => {
+    const d = toWire(data);
     p.pending.push({ a, d, ok, fail, size: d === undefined ? 0 : JSON.stringify(d).length });
     pump(p);
   });
@@ -98,7 +102,7 @@ export function joinOnion(cfg, name, peerAddress){
       if (a === 'hi') queued(p, 'yo').catch(() => drop(f.f));
       return join(f.f);
     }
-    if (p && a.startsWith('x:')) acts[a.slice(2)]?.(d, f.f);
+    if (p && a.startsWith('x:')) acts[a.slice(2)]?.(fromWire(d), f.f);
   }
   async function tick(){
     for (const [id, p] of peers){

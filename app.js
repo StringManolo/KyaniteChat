@@ -16,7 +16,7 @@ const APP_ID = 'p2p-chat-v3';
 const DB_NAME = 'p2p-chat';
 const DB_VERSION = 3;
 const MAX_LOGS = 800;
-const CHUNK_SIZE = 16 * 1024;
+const CHUNK_SIZE = 15 * 1024; // with its headers and both layers it still fits one data channel message
 const RATE_LIMIT = { max: 30, window: 10000 };
 const MAX_FILE = 50 * 1024 * 1024;
 const MAX_TEXT = 100000;
@@ -139,7 +139,7 @@ class CryptoClient {
   }
   setKey(roomId, password, salt){ return this.call('setKey', roomId, { password, salt }); }
   encrypt(roomId, password, salt, data){ return this.call('encrypt', roomId, { password, salt, data, strong: this.strong.has(roomId) }); }
-  decrypt(roomId, password, salt, iv, data){ return this.call('decrypt', roomId, { password, salt, iv, data, strong: this.strong.has(roomId) }); }
+  decrypt(roomId, password, salt, box){ return this.call('decrypt', roomId, { password, salt, box, strong: this.strong.has(roomId) }); }
   signal(roomId, password, salt){ return this.call('signal', roomId, { password, salt }); }
   drop(roomId){ return this.call('drop', roomId, {}); }
 }
@@ -252,11 +252,11 @@ class FileReceiver {
     return true;
   }
   // True only for a new, valid chunk: those skip the rate limit, and their number is bounded by the file size.
-  chunk(id, index, dataB64, peerId){
+  chunk(id, index, bytes, peerId){
     const t = this.transfers.get(id);
     if (!t || t.peerId !== peerId || !Number.isInteger(index) || index < 0 || index >= t.total || t.chunks[index]) return false;
-    if (!isStr(dataB64, Math.ceil(CHUNK_SIZE / 3) * 4)) return false;
-    t.chunks[index] = b64d(dataB64); t.received++;
+    if (!(bytes instanceof Uint8Array) || bytes.length > CHUNK_SIZE) return false;
+    t.chunks[index] = bytes; t.received++;
     return true;
   }
   end(id, peerId){
@@ -476,8 +476,10 @@ class Room {
       const box = await cryptoClient.encrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, p);
       const kem = this.peers.get(to)?.kem;
         if (!early.includes(p.t) && !['id','nick'].includes(p.t) && !allowed(this, this.peers.get(to))) return;
-      if (early.includes(p.t) || !kem) return early.includes(p.t) && sendCtrl(box, to);
-      const sent = kem.seal(box, b => sendCtrl(b, to));
+      // First byte: 1 if the session layer wraps the room layer, 0 for the handshake.
+      const frame = (sealed, b) => { const out = new Uint8Array(1 + b.length); out[0] = sealed; out.set(b, 1); return out; };
+      if (early.includes(p.t) || !kem) return early.includes(p.t) && sendCtrl(frame(0, box), to);
+      const sent = kem.seal(box, b => sendCtrl(frame(1, b), to));
       if (p.t === 'rekey' || p.t === 'relay') await sent;
     }).catch(e => Logger.warn('ctrl', e.message));
 
@@ -486,14 +488,19 @@ class Room {
       // In order, so a file's start is always handled before its chunks.
       inbox = inbox.then(async () => {
         if (!allowed(this, this.peers.get(peerId))) return;
-        await this.handleIncoming(await this.peers.get(peerId).kem.open(payload), peerId);
+        await this.handleIncoming(await this.peers.get(peerId).kem.open(new Uint8Array(payload)), peerId);
       }).catch(e => Logger.warn('msg', `Session decrypt failed: ${e.message}`));
     });
     getCtrl(async (payload, peerId) => {
-      const sealed = !!payload.d;
+      // Older versions send JSON here.
+      if (payload?.iv) return warn('Someone here uses another encryption level or an older version, so you cannot talk. Update both devices and join with the invitation of whoever created the room.');
+      let sealed;
       try {
-        if (payload.d) payload = await this.peers.get(peerId).kem.open(payload);
-        payload = await cryptoClient.decrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, payload.iv, payload.data);
+        const frame = new Uint8Array(payload);
+        sealed = frame[0] === 1;
+        let box = frame.subarray(1);
+        if (sealed) box = await this.peers.get(peerId).kem.open(box);
+        payload = await cryptoClient.decrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, box);
       } catch(e){ return Logger.warn('ctrl', `Rejected control message: ${e.message}`); }
       // Only the handshake may arrive without the session layer.
       if (!sealed && !['hello','ct','commit','reveal'].includes(payload.t)) return Logger.warn('ctrl', 'Rejected unsealed control message');
@@ -644,15 +651,12 @@ class Room {
   async handleIncoming(payload, peerId){
     let env;
     try {
-      env = await cryptoClient.decrypt(
-        this.id, this.password || '', 'p2p-chat-v1:'+this.name,
-        payload.iv, payload.data
-      );
+      env = await cryptoClient.decrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, payload);
     } catch(e){
       Logger.warn('msg', `No se pudo descifrar de ${peerId.slice(0,6)}: ${e.message}`);
       return;
     }
-    const chunk = env.t === 'file-chunk' && this.fileReceiver.chunk(env.id, env.index, env.data, peerId);
+    const chunk = env.t === 'file-chunk' && this.fileReceiver.chunk(env.id, env.index, env.bin, peerId);
     if (chunk) return;
     if (this.strategy !== 'onion' && !this.rateLimiter.check(peerId)){ Logger.warn('msg', `Rate limit para ${peerId.slice(0,6)}`); return; }
     // A repeated id would overwrite a stored message.
@@ -753,7 +757,7 @@ class Room {
       for (let i = 0; i < chunks; i++){
         const slice = await file.slice(i*CHUNK_SIZE, (i+1)*CHUNK_SIZE).arrayBuffer();
         await put(await cryptoClient.encrypt(this.id, this.password||'', 'p2p-chat-v1:'+this.name,
-          { t:'file-chunk', id, index:i, data: b64e(slice) }));
+          { t:'file-chunk', id, index:i, bin: new Uint8Array(slice) }));
         if (!onion) await new Promise(r => setTimeout(r, 5));
       }
       await put(await cryptoClient.encrypt(this.id, this.password||'', 'p2p-chat-v1:'+this.name,
