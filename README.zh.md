@@ -21,8 +21,8 @@
 
 在 Kyanite Desktop 中默认级别为 Max Security (onion)：不使用中继和信令服务器，仅支持两人聊天。在其他浏览器中默认级别为 Max Security (with TURN)。
 
-## 架构
-![Kyanite Chat 架构图](docs/kyanite-architecture.zh.svg)
+## 安全级别对比
+![安全级别对比](docs/kyanite-levels.zh.svg)
 
 ## 加密
 - 所有房间：AES-256-GCM、ML-KEM-1024 和 X448，房间密码经 Argon2id 处理。
@@ -39,3 +39,71 @@
 
 ## 流量报告
 [一次真实测试的全部数据包，附抓包文件和截图](https://github.com/stringmanolo/KyaniteChat/blob/traffic-report/README.md).
+
+## 不用 Kyanite Desktop，在浏览器中使用 Max Security
+
+Max Security 要求整个浏览器都经过 Tor。自动测试只覆盖 Debian 上带这些参数的 Chromium，其他情况均未测试。
+
+### 第 1 步：启动 Tor
+
+Windows：打开 Tor Browser 并保持运行，它在 127.0.0.1:9150 提供 Tor。
+
+Linux：安装 Tor（sudo apt install tor 或发行版对应的软件包），它监听 127.0.0.1:9050。
+
+### 第 2 步：Chrome 和 Edge
+
+以下命令会打开一个只使用 Tor 的独立配置文件。Linux：
+
+```
+google-chrome --user-data-dir="$HOME/.kyanite-tor" --proxy-server=socks5://127.0.0.1:9050 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+```
+microsoft-edge --user-data-dir="$HOME/.kyanite-tor" --proxy-server=socks5://127.0.0.1:9050 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+Windows：把这一行保存为 .bat 文件后运行：
+
+```
+"%ProgramFiles%\Google\Chrome\Application\chrome.exe" --user-data-dir="%LOCALAPPDATA%\KyaniteTor" --proxy-server=socks5://127.0.0.1:9150 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+```
+"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" --user-data-dir="%LOCALAPPDATA%\KyaniteTor" --proxy-server=socks5://127.0.0.1:9150 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+### 第 2 步：Firefox
+
+使用独立配置文件。在网络设置中选择手动代理、SOCKS v5、127.0.0.1、端口 9050（Linux）或 9150（Windows），并勾选“使用 SOCKS v5 时代理 DNS 查询”。
+
+然后在 about:config 中修改以下值：
+
+```
+network.dns.blockDotOnion = false
+```
+
+```
+media.peerconnection.ice.proxy_only = true
+```
+
+```
+media.peerconnection.ice.default_address_only = true
+```
+
+### 第 2 步：Brave
+
+Brave 只在“带 Tor 的隐私窗口”中打开 .onion 地址，请使用该窗口，无需安装。中继在其中能否工作尚未测试。
+
+### Android
+
+Chrome 或 Edge：安装 Orbot，为浏览器开启 VPN 模式，并关闭 Android 的私人 DNS 和浏览器的安全 DNS。
+
+Firefox：同样使用 Orbot。blockDotOnion 只能在 about:config 中修改，需要 Firefox Nightly 或 Beta。
+
+Android 版 Brave 没有 Tor 窗口且会拦截 .onion，因此很可能无法使用。
+
+### 第 3 步：信任之前先检查
+
+打开 check.torproject.org，然后在应用的 Diag 中测试中继。udp 地址必须失败，tcp 地址必须成功。如果 udp 成功，你的 IP 可能泄露：不要用该浏览器进行 Max Security。
+
+Tor Browser 本身无法使用：它禁用了 WebRTC。

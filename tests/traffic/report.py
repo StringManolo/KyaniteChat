@@ -80,13 +80,18 @@ report = ['# Kyanite Chat traffic report\n',
     '- **Decrypted:** browser TLS (trackers, HTTPS), with `tls-keys.log`. Loopback traffic (SOCKS, TURN inside it, onion API) is visible as sent.\n'
     '- This is one run, on a data-centre network, with headless Chromium. It is evidence, not a security audit.\n'
     '- "Tor relay" means the address appears in the consensus this run downloaded.\n']
+# Only Tor runs during the bootstrap capture, so what it contacts there is Tor's own, even if the address
+# is not in the consensus (built-in fallback directories, for one). Its retries show up in later captures.
+boot = OUT / '00-tor-bootstrap'
+tor_own = {k[0] for k in analyse(boot)[0]} if (boot / 'traffic.pcap').exists() else set()
+
 summary = []
 body = []
 for folder in sorted(p for p in OUT.iterdir() if (p / 'traffic.pcap').exists()):
     name = folder.name
     res = json.loads((folder / 'result.json').read_text()) if (folder / 'result.json').exists() else dict(steps={}, desktop=True, error=None)
     dest, size, dns, socks = analyse(folder)
-    outside = [k for k in dest if k[0] not in relays]
+    outside = [k for k in dest if k[0] not in relays | tor_own]
     marker = res.get('marker')
     checks = {}
     # Each level is held to what it promises: only Max and onion promise Tor.
@@ -108,7 +113,7 @@ for folder in sorted(p for p in OUT.iterdir() if (p / 'traffic.pcap').exists()):
     if all_checks: body.append(table(['Check', 'Result'], [(k, 'yes' if v else '**NO**') for k, v in all_checks.items()]))
     if res.get('error'): body.append('\n```\n' + res['error'] + '\n```\n')
     body.append('\n### Public destinations\n\n' + table(['Address', 'Protocol', 'Port', 'Packets sent', 'Bytes', 'Tor relay'],
-        [(k[0], k[1], k[2], n, size[k], 'yes' if k[0] in relays else 'no') for k, n in dest.most_common()]))
+        [(k[0], k[1], k[2], n, size[k], 'yes' if k[0] in relays else 'Tor, at startup' if k[0] in tor_own else 'no') for k, n in dest.most_common()]))
     body.append('\n### Asked through the SOCKS proxy\n\n' + table(['Name', 'Address', 'Port', 'Packets'], [(*(list(k) + ['', '', ''])[:3], n) for k, n in socks.most_common(60)]))
     body.append('\n### DNS queries\n\n' + table(['Name', 'Server', 'Count'], [(k[0], k[1], n) for k, n in dns.most_common()]))
     body.append(layers(folder, marker))

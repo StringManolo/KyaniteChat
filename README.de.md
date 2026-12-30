@@ -21,8 +21,8 @@ Die öffentlichen Räume (Kyanite, Support) verbinden erst nach **Beitreten**. P
 
 Max Security (onion) ist in Kyanite Desktop der Standard: ohne Relay- und Signaling-Server, für zwei Personen. Sonst ist Max Security (with TURN) der Standard.
 
-## Architektur
-![Architektur von Kyanite Chat](docs/kyanite-architecture.de.svg)
+## Sicherheitsstufen im Vergleich
+![Sicherheitsstufen im Vergleich](docs/kyanite-levels.de.svg)
 
 ## Verschlüsselung
 - Alle Räume: AES-256-GCM, ML-KEM-1024 und X448, das Raumpasswort über Argon2id.
@@ -39,3 +39,71 @@ Den Ordner über HTTPS oder localhost ausliefern: `python3 -m http.server 8080`.
 
 ## Traffic-Bericht
 [Alle Pakete eines echten Testlaufs, mit Mitschnitten und Screenshots](https://github.com/stringmanolo/KyaniteChat/blob/traffic-report/README.md).
+
+## Max Security im Browser ohne Kyanite Desktop
+
+Max Security verlangt, dass der ganze Browser über Tor läuft. Automatisch getestet ist nur Chromium unter Debian mit diesen Optionen; alles andere ist ungetestet.
+
+### Schritt 1: Tor starten
+
+Windows: Tor Browser öffnen und offen lassen. Er stellt Tor unter 127.0.0.1:9150 bereit.
+
+Linux: Tor installieren (sudo apt install tor oder das Paket deiner Distribution). Es lauscht auf 127.0.0.1:9050.
+
+### Schritt 2: Chrome und Edge
+
+Diese Befehle öffnen ein eigenes Profil, das nur Tor nutzt. Unter Linux:
+
+```
+google-chrome --user-data-dir="$HOME/.kyanite-tor" --proxy-server=socks5://127.0.0.1:9050 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+```
+microsoft-edge --user-data-dir="$HOME/.kyanite-tor" --proxy-server=socks5://127.0.0.1:9050 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+Unter Windows die Zeile in einer .bat-Datei speichern und ausführen:
+
+```
+"%ProgramFiles%\Google\Chrome\Application\chrome.exe" --user-data-dir="%LOCALAPPDATA%\KyaniteTor" --proxy-server=socks5://127.0.0.1:9150 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+```
+"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" --user-data-dir="%LOCALAPPDATA%\KyaniteTor" --proxy-server=socks5://127.0.0.1:9150 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+### Schritt 2: Firefox
+
+Ein eigenes Profil verwenden. In den Netzwerk-Einstellungen manuellen Proxy, SOCKS v5, 127.0.0.1, Port 9050 (Linux) oder 9150 (Windows) wählen und „DNS über SOCKS v5 nutzen“ aktivieren.
+
+Dann diese Werte in about:config ändern:
+
+```
+network.dns.blockDotOnion = false
+```
+
+```
+media.peerconnection.ice.proxy_only = true
+```
+
+```
+media.peerconnection.ice.default_address_only = true
+```
+
+### Schritt 2: Brave
+
+Brave öffnet .onion-Adressen nur im privaten Fenster mit Tor, also dieses Fenster nutzen; nichts zu installieren. Ob das Relay dort funktioniert, ist ungetestet.
+
+### Android
+
+Chrome oder Edge: Orbot installieren, den VPN-Modus für den Browser einschalten und Privates DNS in Android sowie sicheres DNS im Browser ausschalten.
+
+Firefox: ebenso mit Orbot. blockDotOnion lässt sich nur in about:config ändern, dafür braucht es Firefox Nightly oder Beta.
+
+Brave unter Android hat keine Tor-Fenster und blockiert .onion, lässt sich also wahrscheinlich nicht nutzen.
+
+### Schritt 3: vor dem Vertrauen prüfen
+
+check.torproject.org öffnen, dann in der App unter Diag die Relays testen. Die udp-Adresse muss scheitern, die tcp-Adresse funktionieren. Funktioniert udp, kann deine IP durchsickern: diesen Browser nicht für Max Security nutzen.
+
+Tor Browser selbst funktioniert nicht: er deaktiviert WebRTC.

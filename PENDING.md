@@ -98,3 +98,6 @@
 - [ ] Max, Private y Fast en Desktop: los archivos no llegan en el informe de tráfico
 - [ ] Criptografía según el nivel de la sala y aviso de nivel inferior. Rompe la compatibilidad: actualizar todos los dispositivos. Falta probarlo en dispositivos
 - [ ] Envío en binario de extremo a extremo. Rompe la compatibilidad. Falta medirlo sobre Tor
+- [ ] Guía de Max Security en la web (README y app, cinco idiomas). Sin probar en Windows, Android, Firefox, Edge ni Brave
+- [x] Informe de tráfico: lo que Tor contacta al arrancar no cuenta como fuga
+- [x] README: la matriz de niveles (`docs/kyanite-levels*.svg`) sustituye al diagrama de arquitectura

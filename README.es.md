@@ -21,8 +21,8 @@ Las salas públicas (Kyanite, Support) solo conectan al pulsar **Join**. No publ
 
 Max Security (onion) es el nivel por defecto en Kyanite Desktop: no usa relays ni servidores de signaling y funciona entre dos personas. En otros navegadores, el nivel por defecto es Max Security (with TURN).
 
-## Arquitectura
-![Arquitectura de Kyanite Chat](docs/kyanite-architecture.es.svg)
+## Comparativa de niveles de seguridad
+![Comparativa de niveles de seguridad](docs/kyanite-levels.es.svg)
 
 ## Cifrado
 - Todas las salas: AES-256-GCM, ML-KEM-1024 y X448, con la contraseña de sala a través de Argon2id.
@@ -39,3 +39,71 @@ Sirve la carpeta por HTTPS o localhost: `python3 -m http.server 8080`. Los módu
 
 ## Informe de tráfico
 [Todos los paquetes de una prueba real, con capturas y pantallazos](https://github.com/stringmanolo/KyaniteChat/blob/traffic-report/README.md).
+
+## Max Security en un navegador sin Kyanite Desktop
+
+Max Security exige que todo el navegador vaya por Tor. Solo se prueba automáticamente Chromium en Debian con estas opciones; los demás casos están sin probar.
+
+### Paso 1: arrancar Tor
+
+Windows: abre Tor Browser y déjalo abierto. Ofrece Tor en 127.0.0.1:9150.
+
+Linux: instala Tor (sudo apt install tor, o el paquete de tu distribución). Escucha en 127.0.0.1:9050.
+
+### Paso 2: Chrome y Edge
+
+Estos comandos abren un perfil aparte que solo usa Tor. En Linux:
+
+```
+google-chrome --user-data-dir="$HOME/.kyanite-tor" --proxy-server=socks5://127.0.0.1:9050 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+```
+microsoft-edge --user-data-dir="$HOME/.kyanite-tor" --proxy-server=socks5://127.0.0.1:9050 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+En Windows, guarda la línea en un archivo .bat y ejecútalo:
+
+```
+"%ProgramFiles%\Google\Chrome\Application\chrome.exe" --user-data-dir="%LOCALAPPDATA%\KyaniteTor" --proxy-server=socks5://127.0.0.1:9150 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+```
+"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" --user-data-dir="%LOCALAPPDATA%\KyaniteTor" --proxy-server=socks5://127.0.0.1:9150 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" https://stringmanolo.github.io/KyaniteChat/
+```
+
+### Paso 2: Firefox
+
+Usa un perfil aparte. En Ajustes, en la configuración de red, elige proxy manual, SOCKS v5, 127.0.0.1, puerto 9050 (Linux) o 9150 (Windows), y marca «Proxy DNS cuando se usa SOCKS v5».
+
+Después cambia estos valores en about:config:
+
+```
+network.dns.blockDotOnion = false
+```
+
+```
+media.peerconnection.ice.proxy_only = true
+```
+
+```
+media.peerconnection.ice.default_address_only = true
+```
+
+### Paso 2: Brave
+
+Brave solo abre direcciones .onion en una ventana privada con Tor, así que usa esa ventana; no hay que instalar nada. No está probado que el relay funcione allí.
+
+### Android
+
+Chrome o Edge: instala Orbot, activa su modo VPN para el navegador y desactiva el DNS privado de Android y el DNS seguro del navegador.
+
+Firefox: igual, con Orbot. blockDotOnion solo se cambia en about:config, que requiere Firefox Nightly o Beta.
+
+Brave en Android no tiene ventanas con Tor y bloquea .onion, así que probablemente no se pueda usar.
+
+### Paso 3: comprobar antes de fiarte
+
+Abre check.torproject.org y después, en la app, ve a Diag y prueba los relays. La dirección udp debe fallar y la tcp funcionar. Si udp funciona, tu IP puede filtrarse: no uses ese navegador para Max Security.
+
+Tor Browser no sirve: desactiva WebRTC.
