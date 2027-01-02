@@ -1,0 +1,20 @@
+verbose: [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o
+verbose: [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o
+log: [app] App iniciada {selfId: 0pc6pJHYXjALE3sRlmYD}
+log: [pwa] Service worker registrado 
+log: [db] Cargados 0 mensajes de "Kyanite" 
+log: [app] Chat "Kyanite" creado 
+log: [db] Cargados 0 mensajes de "Support" 
+log: [app] Chat "Support" creado 
+log: [db] Cargados 0 mensajes de "sala-cdctv4" 
+log: [conn] Conectando a "sala-cdctv4" (auto) 
+log: [conn] Signaling OK via torrent 
+log: [app] Chat "sala-cdctv4" creado 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED
+log: [conn] Peer conectado: e6Ck4oPA 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED
+log: [ice] Peer e6Ck4o · conn=connected · tipo=relay (relay) · local=51.158.147.206 · remoto=62.210.205.50 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED
+log: [file] Enviando web-private-from-A.txt (64.0 KB) 
+log: [file] Recibiendo web-private-from-B.txt (64.0 KB) 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED

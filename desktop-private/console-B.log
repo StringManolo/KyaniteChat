@@ -1,0 +1,21 @@
+verbose: [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o
+verbose: [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o
+log: [app] App iniciada {selfId: EMzGlzP6TvpS44O1IJve}
+log: [pwa] Service worker registrado 
+log: [db] Cargados 0 mensajes de "Kyanite" 
+log: [app] Chat "Kyanite" creado 
+log: [db] Cargados 0 mensajes de "Support" 
+log: [app] Chat "Support" creado 
+dialog: This room is set to a lower security level than yours. The room level is Private: Other people do not see your IP and your rooms are remembered. Tor is not required, so the relay servers can see your IP. Enter?
+log: [db] Cargados 0 mensajes de "sala-l6wwkz" 
+log: [conn] Conectando a "sala-l6wwkz" (auto) 
+log: [conn] Signaling OK via torrent 
+log: [app] Chat "sala-l6wwkz" creado 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+log: [conn] Peer conectado: hVUZ4xmQ 
+log: [ice] Peer hVUZ4x · conn=connected · tipo=relay (relay) · local=51.158.147.206 · remoto=51.158.147.206 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+log: [file] Recibiendo desktop-private-from-A.txt (64.0 KB) 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+log: [file] Enviando desktop-private-from-B.txt (64.0 KB) 

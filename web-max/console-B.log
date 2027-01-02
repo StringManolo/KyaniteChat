@@ -1,0 +1,8 @@
+verbose: [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o
+verbose: [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o
+log: [app] App iniciada {selfId: 7MtuIe6TvdVtDGCQQjeA}
+log: [pwa] Service worker registrado 
+log: [db] Cargados 0 mensajes de "Kyanite" 
+log: [app] Chat "Kyanite" creado 
+log: [db] Cargados 0 mensajes de "Support" 
+log: [app] Chat "Support" creado 

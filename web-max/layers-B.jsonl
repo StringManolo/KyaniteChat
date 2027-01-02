@@ -1,0 +1,4 @@
+{"t": 1798868523958, "layer": "crypto-worker (room layer)", "direction": "in", "json": "{\"id\":1,\"op\":\"setKey\",\"roomId\":\"kyanite\",\"payload\":{\"password\":\"(test password)\",\"salt\":\"p2p-chat-v1:Kyanite\"}}"}
+{"t": 1798868524172, "layer": "crypto-worker (room layer)", "direction": "out", "json": "{\"id\":1,\"result\":true}"}
+{"t": 1798868524181, "layer": "crypto-worker (room layer)", "direction": "in", "json": "{\"id\":2,\"op\":\"setKey\",\"roomId\":\"support\",\"payload\":{\"password\":\"(test password)\",\"salt\":\"p2p-chat-v1:Support\"}}"}
+{"t": 1798868524370, "layer": "crypto-worker (room layer)", "direction": "out", "json": "{\"id\":2,\"result\":true}"}

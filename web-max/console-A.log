@@ -1,0 +1,11 @@
+verbose: [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o
+verbose: [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o
+log: [app] App iniciada {selfId: 1gmGu2BCUP6LSPNNTvzj}
+log: [pwa] Service worker registrado 
+log: [db] Cargados 0 mensajes de "Kyanite" 
+log: [app] Chat "Kyanite" creado 
+log: [db] Cargados 0 mensajes de "Support" 
+log: [app] Chat "Support" creado 
+log: [db] Cargados 0 mensajes de "sala-3rso3b" 
+error: Failed to load resource: net::ERR_NAME_NOT_RESOLVED
+log: [app] Chat "sala-3rso3b" creado 

@@ -1,0 +1,19 @@
+{
+ "name": "desktop-private",
+ "level": "balanced",
+ "desktop": true,
+ "steps": {
+  "invitation created": true,
+  "peers connected": true,
+  "both sides use a relay": true,
+  "message A to B": true,
+  "file A to B (same SHA-256)": true,
+  "file B to A (same SHA-256)": true
+ },
+ "error": null,
+ "status": {
+  "A": "torrent \u00b7 connected | Private | 1 peer | EMzGlz",
+  "B": "torrent \u00b7 connected | Private | 1 peer | hVUZ4x"
+ },
+ "marker": "KYANITE-MARKER-desktop-private"
+}

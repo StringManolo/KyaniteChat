@@ -1,0 +1,26 @@
+verbose: [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o
+verbose: [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o
+log: [app] App iniciada {selfId: bcc14o5nGGH6zDcU2p8s}
+log: [pwa] Service worker registrado 
+log: [db] Cargados 0 mensajes de "Kyanite" 
+log: [app] Chat "Kyanite" creado 
+log: [db] Cargados 0 mensajes de "Support" 
+log: [app] Chat "Support" creado 
+dialog: This room is set to a lower security level than yours. The room level is Max Security (with TURN): Hides your IP with Tor and never stores new passwords. If Tor is not working, it does not connect. Slowest. Enter?
+log: [db] Cargados 0 mensajes de "sala-ymce9f" 
+log: [conn] Conectando a "sala-ymce9f" (auto) 
+log: [conn] Signaling OK via torrent 
+log: [app] Chat "sala-ymce9f" creado 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+log: [conn] Peer conectado: LwzwmPK4 
+error: RTCErrorEvent
+warning: [conn] Peer desconectado: LwzwmPK4 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+log: [conn] Peer conectado: LwzwmPK4 
+log: [ice] Peer LwzwmP · conn=connected · tipo=relay (relay) · local=51.158.147.206 · remoto=51.158.147.206 
+log: [file] Recibiendo desktop-max-from-A.txt (64.0 KB) 
+log: [file] Enviando desktop-max-from-B.txt (64.0 KB) 

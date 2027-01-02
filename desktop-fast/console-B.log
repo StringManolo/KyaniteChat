@@ -1,0 +1,21 @@
+verbose: [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o
+verbose: [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o
+log: [app] App iniciada {selfId: gmc51DUzEE2hZQNz3bs5}
+log: [pwa] Service worker registrado 
+log: [db] Cargados 0 mensajes de "Kyanite" 
+log: [app] Chat "Kyanite" creado 
+log: [db] Cargados 0 mensajes de "Support" 
+log: [app] Chat "Support" creado 
+dialog: This room is set to a lower security level than yours. The room level is Fast: Connects directly when possible. People in your rooms can see your IP address. Enter?
+log: [db] Cargados 0 mensajes de "sala-221rgo" 
+log: [conn] Conectando a "sala-221rgo" (auto) 
+log: [conn] Signaling OK via torrent 
+log: [app] Chat "sala-221rgo" creado 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+log: [conn] Peer conectado: 48aMyVcL 
+log: [ice] Peer 48aMyV · conn=connected · tipo=relay (relay) · local=51.158.147.206 · remoto=51.158.147.206 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED
+log: [file] Recibiendo desktop-fast-from-A.txt (64.0 KB) 
+log: [file] Enviando desktop-fast-from-B.txt (64.0 KB) 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_SOCKS_CONNECTION_FAILED

@@ -1,0 +1,18 @@
+{
+ "name": "desktop-onion",
+ "level": "onion",
+ "desktop": true,
+ "steps": {
+  "invitation created": true,
+  "peers connected": true,
+  "message A to B": true,
+  "file A to B (same SHA-256)": true,
+  "file B to A (same SHA-256)": true
+ },
+ "error": null,
+ "status": {
+  "A": "onion \u00b7 connected | Max Security (onion) | 1 peer | C3kbJo",
+  "B": "onion \u00b7 connected | Max Security (onion) | 1 peer | 7OLF75"
+ },
+ "marker": "KYANITE-MARKER-desktop-onion"
+}

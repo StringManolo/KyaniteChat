@@ -1,0 +1,19 @@
+verbose: [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o
+verbose: [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o
+log: [app] App iniciada {selfId: nIMWx26tq7gVt7Y1676l}
+log: [pwa] Service worker registrado 
+log: [db] Cargados 0 mensajes de "Kyanite" 
+log: [app] Chat "Kyanite" creado 
+log: [db] Cargados 0 mensajes de "Support" 
+log: [app] Chat "Support" creado 
+log: [db] Cargados 0 mensajes de "sala-vopa0q" 
+log: [conn] Conectando a "sala-vopa0q" (auto) 
+log: [conn] Signaling OK via torrent 
+log: [app] Chat "sala-vopa0q" creado 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED
+log: [conn] Peer conectado: urQVyN1y 
+log: [ice] Peer urQVyN · conn=connected · tipo=host · local=? · remoto=? 
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED
+error: WebSocket connection to 'wss://tracker.btorrent.xyz/' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED
+log: [file] Enviando web-fast-from-A.txt (64.0 KB) 
+log: [file] Recibiendo web-fast-from-B.txt (64.0 KB) 

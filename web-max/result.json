@@ -1,0 +1,10 @@
+{
+ "name": "web-max",
+ "level": "max",
+ "desktop": false,
+ "steps": {
+  "invitation created": true,
+  "refuses to connect without Tor": true
+ },
+ "error": null
+}

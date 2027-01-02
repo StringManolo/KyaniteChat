@@ -1,0 +1,15 @@
+verbose: [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o
+verbose: [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o
+log: [app] App iniciada {selfId: 7OLF75k5arJ34CyPY16Y}
+log: [pwa] Service worker registrado 
+log: [db] Cargados 0 mensajes de "Kyanite" 
+log: [app] Chat "Kyanite" creado 
+log: [db] Cargados 0 mensajes de "Support" 
+log: [app] Chat "Support" creado 
+log: [db] Cargados 0 mensajes de "sala-1tq5qi" 
+log: [conn] Conectando a "sala-1tq5qi" (auto) 
+log: [conn] Signaling OK via onion 
+log: [app] Chat "sala-1tq5qi" creado 
+log: [conn] Peer conectado: C3kbJoWU 
+log: [file] Enviando desktop-onion-from-A.txt (64.0 KB) 
+log: [file] Recibiendo desktop-onion-from-B.txt (64.0 KB) 
