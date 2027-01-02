@@ -472,16 +472,18 @@ class Room {
     let order = Promise.resolve();
     this.sendCtrl = (p, to) => to === undefined
       ? Promise.all([...this.peers.keys()].map(id => this.sendCtrl(p, id)))
-      : order = order.then(async () => {
+      : ((session) => order = order.then(async () => {
       const box = await cryptoClient.encrypt(this.id, this.password || '', 'p2p-chat-v1:'+this.name, p);
-      const kem = this.peers.get(to)?.kem;
+      // The peer left and came back meanwhile: this message belongs to the old session.
+      if (this.peers.get(to) !== session) return;
+      const kem = session?.kem;
         if (!early.includes(p.t) && !['id','nick'].includes(p.t) && !allowed(this, this.peers.get(to))) return;
       // First byte: 1 if the session layer wraps the room layer, 0 for the handshake.
       const frame = (sealed, b) => { const out = new Uint8Array(1 + b.length); out[0] = sealed; out.set(b, 1); return out; };
       if (early.includes(p.t) || !kem) return early.includes(p.t) && sendCtrl(frame(0, box), to);
       const sent = kem.seal(box, b => sendCtrl(frame(1, b), to));
       if (p.t === 'rekey' || p.t === 'relay') await sent;
-    }).catch(e => Logger.warn('ctrl', e.message));
+    }).catch(e => Logger.warn('ctrl', e.message)))(this.peers.get(to));
 
     let inbox = Promise.resolve();
     getMsg((payload, peerId) => {

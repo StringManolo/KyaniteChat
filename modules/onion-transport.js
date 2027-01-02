@@ -46,11 +46,12 @@ export function joinOnion(cfg, name, peerAddress){
     tag = hex(await crypto.subtle.sign('HMAC', key, enc.encode('room')));
     for (let i = 0; !await myOnion(); i++){ if (closed || i > 60) throw new Error('no onion address'); await new Promise(ok => setTimeout(ok, 2000)); }
   })();
-  async function post(to, list){
-    const b = JSON.stringify({ r: tag, f: selfId, o: mine, to, l: list, ts: Date.now(), n: crypto.randomUUID() });
+  // s names the sender's session with this peer and e echoes the receiver's: frames of a forgotten one are ignored.
+  async function post(to, list, p){
+    const b = JSON.stringify({ r: tag, f: selfId, o: mine, to, l: list, s: p?.sid, e: p?.theirs, ts: Date.now(), n: crypto.randomUUID() });
     const body = JSON.stringify({ b, m: hex(await crypto.subtle.sign('HMAC', key, enc.encode(b))) });
     // Tor circuits fail now and then. A repeated frame is dropped by its id on the other side.
-    for (let i = 0; i < 4; i++){
+    for (let i = 0; i < 4 && !p?.gone; i++){
       if ((await api('send?to=' + to, { method: 'POST', body })).ok) return;
       if (['ping','hi','bye'].includes(list[0][0])) break;
       await new Promise(ok => setTimeout(ok, 3000));
@@ -64,7 +65,7 @@ export function joinOnion(cfg, name, peerAddress){
       let size = 0, n = 0;
       while (n < p.pending.length && (!n || size + p.pending[n].size < BATCH)) size += p.pending[n++].size;
       const batch = p.pending.splice(0, n);
-      try { await post(p.onion, batch.map(x => [x.a, x.d])); batch.forEach(x => x.ok()); }
+      try { await post(p.onion, batch.map(x => [x.a, x.d]), p); batch.forEach(x => x.ok()); }
       catch (e){ batch.forEach(x => x.fail(e)); }
     }
     p.busy = false;
@@ -74,10 +75,17 @@ export function joinOnion(cfg, name, peerAddress){
     p.pending.push({ a, d, ok, fail, size: d === undefined ? 0 : JSON.stringify(d).length });
     pump(p);
   });
-  const drop = id => { if (peers.delete(id)) leave(id); };
+  // What was still queued belongs to a session that no longer exists: it must never be sent.
+  const drop = id => {
+    const p = peers.get(id);
+    if (!p) return;
+    p.gone = true; peers.delete(id);
+    for (const x of p.pending.splice(0)) x.fail(new Error('onion peer gone'));
+    leave(id);
+  };
   function add(id, onion){
     for (const [old, p] of peers) if (p.onion === onion && old !== id) drop(old);
-    const p = { onion, since: Date.now(), last: Date.now(), pending: [], busy: false };
+    const p = { onion, sid: crypto.randomUUID(), theirs: undefined, since: Date.now(), last: Date.now(), pending: [], busy: false };
     peers.set(id, p);
     return p;
   }
@@ -94,11 +102,18 @@ export function joinOnion(cfg, name, peerAddress){
     if (p && p.onion !== f.o) return;
     // A late "hi" means the other side lost us: start over, or neither side ever reconnects.
     if (p && a === 'hi' && Date.now() - p.since > 60000){ drop(f.f); p = undefined; }
+    if (p && a === 'yo' && p.theirs && f.s && f.s !== p.theirs){ drop(f.f); p = undefined; }
+    // Older versions send neither s nor e.
+    if (p && a !== 'hi' && a !== 'yo'){
+      if ((f.e && f.e !== p.sid) || (f.s && p.theirs && f.s !== p.theirs)) return;
+      p.theirs ||= f.s;
+    }
     if (p) p.last = Date.now();
     if (a === 'bye') return drop(f.f);
     if (a === 'hi' || a === 'yo'){
       if (p) return;
       p = add(f.f, f.o);
+      if (a === 'yo') p.theirs = f.s;
       if (a === 'hi') queued(p, 'yo').catch(() => drop(f.f));
       return join(f.f);
     }

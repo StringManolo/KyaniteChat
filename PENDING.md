@@ -59,6 +59,8 @@
 - [ ] Segundo plano con contraseña maestra (mantener la sesión desbloqueada)
 
 ## Más adelante
+- [ ] Eliminar límite de 50MB cuando no se use TURN (conexión directa real). Nobtiene sentido en este caso. No añadir a la BD del navegador archivos grandes.
+- [ ] Evaliar si portar todo a webassembler para acelerar app en KyaniteBrowser (aladir a KyaniteBrowser modo nativo para correr fiera de proot para mejor rendimiento)
 - [ ] Copia instalable con actualizaciones; falta decidir la firma sin claves que custodiar
 - [ ] Perfiles que combinen Tor, relay y guardado; Tor o proxy propio en otros sistemas
 - [ ] Entregar la clave nueva a desconectados tras una expulsión
